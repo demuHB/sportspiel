@@ -40,6 +40,11 @@
   #powerbar{width:100px;height:11px;border:2px solid #fff;border-radius:5px;background:rgba(0,0,0,.5);overflow:hidden;position:relative;margin-top:2px}
   #pRisk{position:absolute;top:0;bottom:0;left:86%;right:0;background:rgba(255,80,80,.65)}
   #pFill{position:absolute;top:0;bottom:0;left:0;background:#ffd24a}
+  #passdots{position:fixed;left:50%;top:12px;transform:translateX(-50%);display:none;gap:10px;padding:7px 12px;border-radius:14px;background:rgba(8,18,32,.6)}
+  #passdots i{display:block;width:16px;height:16px;border-radius:50%;background:#2fd06a;box-shadow:0 0 8px rgba(47,208,106,.8);transition:background .15s,box-shadow .15s,opacity .15s}
+  #passdots i.used{background:rgba(255,255,255,.18);box-shadow:none}
+  #passdots.own i{opacity:.45}
+  #passdots.blink i.used{background:#ff5a5a;box-shadow:0 0 8px #ff5a5a}
   #settings{top:50%;left:50%;transform:translate(-50%,-50%);min-width:480px;display:none;font-size:16px;padding:18px 22px}
   #settings h2{margin:0 0 10px;font-size:20px}
   #settings .row{display:flex;justify-content:space-between;gap:24px;padding:6px 10px;border-radius:6px}
@@ -65,16 +70,18 @@
   <div><b>X/△/○ ohne Ball</b>Direktpass: während der Ball kommt halten = Pass vorbereiten (Kraft + Stick), er wird ohne Annahme weitergespielt</div>
   <div><b>Rote Zone</b>Schuss/Wurf zu voll gezogen (ab ca. 0,5 s) = meist drüber oder vorbei</div>
   <div><b>□ ohne Ball</b>Direktschuss/Volley: halten = Spieler bleibt, Stick zielt; kurz vor dem Ball loslassen · in der Wurfzone (hellblauer 15-m-Bogen) wird der Ball stattdessen gefangen</div>
-  <div><b>L1</b>Ball aufnehmen / ablegen · hohen Ball fangen (auch Befreiungsschlag des Verteidigers)</div>
+  <div><b>L1</b>Ball aufnehmen / ablegen · hohen Ball fangen (auch Befreiungsschlag des Verteidigers) · Verteidiger hat den Ball: Spieler wechseln</div>
   <div><b>X (Verteidiger hat Ball)</b>Tackling – nah ran und X</div>
   <div><b>R2 halten</b>Korbwurf (nur aus der Hand) – im Grünen loslassen · im Lauf oder mit Verteidiger nah = kleineres Grün</div>
   <div><b>L2</b>Spieler wechseln (ohne Ball)</div>
+  <div><b>● ● oben</b>2-Pass-Regel: in der gegnerischen Hälfte 2 Pässe, jeder Pass macht einen Punkt grau. Ballverlust an den Verteidiger = wieder 2</div>
   <div><b>Create / Options</b>neuer Angriff / Einstellungen</div>
   <div class="muted">Hilfe ein/aus: Touchpad drücken oder H<br>Tastatur: WASD, Shift=R1, K=X, I=△, O/Backspace=○, J=□, E=L1, L=R2, Q=L2, R=neuer Angriff, Esc=Options</div>
 </div>
 <div id="dist" class="panel"></div>
 <div id="msg"><div class="t"></div><div class="s"></div></div>
 <div id="toast"></div>
+<div id="passdots"><i></i><i></i></div>
 <div id="korbbar"><div id="kYellow"></div><div id="kGreen"></div><div id="kFill"></div><div id="kLine"></div></div>
 <div id="kDist"></div>
 <div id="stamina"><div id="stFill"></div></div>
@@ -104,18 +111,20 @@ const AREA_X1=HOOP.x+2.5;
 const WZ_R=15;   // v8: Wurfzone = innerhalb des 15-m-Bogens um den Korb (erster Halbkreis nach dem Torraum): kein Schuss mit dem Fuß
 const GATE_H=3.2,GATE_PERIOD=3.6,PICK_T=.42;   // bewegliches Tor in der Zaunlücke, Aufnehmen
 const JUMP_T=.55,JUMP_H=.42,WURF_FWD=3.4;   // Sprungwurf: Dauer, Höhe; max. Tempo nach vorn beim Aufladen
+const DPASS_TIME=0.75,DPASS_MIN=.3;   // v9: Direktpass-Leiste füllt fast doppelt so schnell wie beim normalen Pass (1,4 s), mindestens 30 % Kraft
 const KORB_FILL_TIME=1.1,CHARGE_TIME=0.68,PASS_TIME=1.4,RED_FROM=0.70,DIVE_T=0.5;   // v7: Schuss-/Wurfleiste füllt schneller (0,68 s statt 0,85), Rot ab 70 % statt 86 %
 
 // ================= Einstellungen =================
-const SKEY='sportspiel-settings-v5';
+const SKEY='sportspiel-settings-v9';   // v9: neuer Schlüssel, damit die 2-Pass-Regel bei allen wieder an ist
 const DEFAULTS={passRule:true,ctrl:'switch',green:1,keeper:1,keeperLine:true,cam:'both',power:1,speed:1,torraum:true,gate:false,volume:1,footBan:true,defender:false};
 let settings=Object.assign({},DEFAULTS);
 try{const cur=localStorage.getItem(SKEY);
   if(cur)Object.assign(settings,JSON.parse(cur));
   else{   // v7: ältere Werte übernehmen, aber die neuen Standards (Keeper auf der Linie, Kamera beide Spieler) setzen
+    const v5=JSON.parse(localStorage.getItem('sportspiel-settings-v5')||'null');
     const v4=JSON.parse(localStorage.getItem('sportspiel-settings-v4')||'null'),v3=JSON.parse(localStorage.getItem('sportspiel-settings-v3')||'null');
-    if(v4)Object.assign(settings,v4);else if(v3)Object.assign(settings,v3,{volume:1});
-    Object.assign(settings,{keeperLine:true,cam:'both'});
+    if(v5)Object.assign(settings,v5);else{if(v4)Object.assign(settings,v4);else if(v3)Object.assign(settings,v3,{volume:1});Object.assign(settings,{keeperLine:true,cam:'both'});}
+    Object.assign(settings,{passRule:true,torraum:true});   // v9: 2-Pass-Regel und gesperrter Torraum als Standard
   }}catch(e){}
 settings.gate=false;   // v8: bewegliches Tor vor dem Korb entfernt
 const SDEF=[
@@ -127,7 +136,7 @@ const SDEF=[
   {k:'power',label:'Schusskraft',min:.6,max:1.5,step:.05,fmt:v=>Math.round(v*100)+' %'},
   {k:'speed',label:'Laufgeschwindigkeit',min:.6,max:1.5,step:.05,fmt:v=>Math.round(v*100)+' %'},
   {k:'passRule',label:'Max. 2 Pässe in der gegn. Hälfte',bool:true,fmt:v=>v?'an':'aus'},
-  {k:'torraum',label:'Torraum betreten = Fehler',bool:true,fmt:v=>v?'ja':'nein'},
+  {k:'torraum',label:'Torraum gesperrt',bool:true,fmt:v=>v?'ja':'nein'},
   {k:'footBan',label:'Wurfzone: kein Schuss mit dem Fuß',bool:true,fmt:v=>v?'an (Ball wird gefangen)':'aus'},
   {k:'defender',label:'Verteidiger',bool:true,fmt:v=>v?'an':'aus'},
   {k:'volume',label:'Lautstärke',min:0,max:1,step:.1,fmt:v=>v<.05?'aus':Math.round(v*100)+' %'},
@@ -170,6 +179,7 @@ const SND_STRENGTH={bounce:v=>clamp(v/14,0,1)};
 // Varianten: gleiche Datei wie ein anderes Ereignis, aber leiser (goalNetOut = Ball trifft das Netz von außen)
 const SND_ALIAS={goalNetOut:{ev:'goalNet',gain:.3}};
 const sndFiles={},sndBuf={},sndVoices={};let sndLoaded=false;
+const NET_HARD_FOOT=22,NET_HARD_HAND=19;   // v9: Tempo beim Netztreffer (m/s), ab dem tornetz.mp3 kommt ('goalNetHard' = harter Schuss/Wurf, ca. ab 55-60 % Kraft); darunter die weichen netz_1-4 ('goalNet')
 async function loadSounds(){
   if(sndLoaded||!actx)return;sndLoaded=true;
   try{const r=await fetch('sounds/sounds.json',{cache:'no-cache'});if(!r.ok)return;const m=await r.json();
@@ -191,7 +201,7 @@ function playFile(name,a){
   if(v.length>3){const old=v.shift();try{old.g.gain.setTargetAtTime(0,actx.currentTime,.03);old.src.stop(actx.currentTime+.15);}catch(e){}}
   return true;
 }
-function sfx(name,...a){const now=performance.now();if(sfxLast[name]&&now-sfxLast[name]<70)return;sfxLast[name]=now;
+function sfx(name,...a){const now=performance.now();if(sfxLast[name]&&now-sfxLast[name]<70)return;sfxLast[name]=now;if(window.__sfxLog)window.__sfxLog.push([name,a[0]]);
   try{if(playFile(name,a))return;SFX[name](...a);}catch(e){}}
 const SFX={
   kick(p=.6){tone(150,.13,.35+.35*p,'sine',45);noise(.03,.2+.15*p,'bandpass',2600,1.2);},
@@ -205,7 +215,8 @@ const SFX={
   rim(s=1){[860,1995,3650].forEach((f,i)=>tone(f,.55/(1+i*.5),.16*s/(1+i),'triangle'));},
   board(s=1){noise(.12,.3*s,'lowpass',520,.7);tone(150,.1,.22*s,'sine',90);},
   goalNetOut(s=1){SFX.goalNet(s*.35);},
-  fenceSoft(s=1){SFX.fence(s);},   // synthetischer Zaun (Würfe usw.); 'fence' = Datei, nur bei Schüssen
+  fenceThrow(s=1){SFX.fence(s);},   // v9: Zaun bei Würfen/Pässen (zaun_1-3); 'fence' = Fußschüsse (zaun_1-3 + zaun.mp3 als härteste Stufe)
+  goalNetHard(s=1){SFX.goalNet(.8+.4*s);},
   fence(s=1){noise(.18,.16*s,'bandpass',900,.8,0,.005);for(let i=0;i<3;i++)noise(.06,.06*s*(1-i*.25),'bandpass',2200+Math.random()*700,3,.03+i*.05);},
   save(){tone(120,.1,.38,'sine',60);noise(.06,.18,'lowpass',1000,.7);},
 };
@@ -496,7 +507,16 @@ function updateStatsHUD(){
 }
 function showMsg(t,s,c,subtle){msgEl.classList.toggle('subtle',!!subtle);msgEl.querySelector('.t').textContent=t;msgEl.querySelector('.t').style.color=c||'#fff';msgEl.querySelector('.s').textContent=s||'';msgEl.style.opacity=1;}
 function hideMsg(){msgEl.style.opacity=0;}
-let toastTimer=0;
+let toastTimer=0,passBlinkT=0;
+const passDotsEl=$('passdots');
+function passDotsBlink(){passBlinkT=.6;}
+function updatePassDots(dt){   // v9: 2-Pass-Regel - zwei grüne Punkte, je gespieltem Pass wird einer grau; in der eigenen Hälfte blass (zählt noch nicht)
+  if(passBlinkT>0)passBlinkT-=dt;
+  const on=!!settings.passRule&&game.state==='play';passDotsEl.style.display=on?'flex':'none';if(!on)return;
+  const used=Math.min(2,game.passes||0),dots=passDotsEl.children;for(let i=0;i<2;i++)dots[i].classList.toggle('used',i>=2-used);
+  const ref=ball.owner||(ball.fromPass&&ball.target)||human();passDotsEl.classList.toggle('own',ref.pos.x<=0&&used===0);
+  passDotsEl.classList.toggle('blink',passBlinkT>0&&Math.floor(passBlinkT*10)%2===0);
+}
 function toast(t,c='#fff',dur=1.3){toastEl.textContent=t;toastEl.style.color=c;toastEl.style.opacity=1;toastTimer=dur;}
 function resetStats(){for(const k in stats){stats[k].v=0;stats[k].t=0;}points=0;attackNo=1;updateStatsHUD();}
 
@@ -572,7 +592,7 @@ function handleSettings(){
 function constrain(a){
   if(a.idx!==undefined&&isHuman(a)){a.pos.x=clamp(a.pos.x,FX0-2.5,GOAL_X+1.5);a.pos.z=clamp(a.pos.z,-FZ-2.5,FZ+2.5);}   // Mensch darf ins Aus laufen
   else{a.pos.x=clamp(a.pos.x,FX0+.4,GOAL_X-.4);a.pos.z=clamp(a.pos.z,-FZ+.4,FZ-.4);}
-  if(a.idx!==undefined&&!isHuman(a))keepOut(a.pos,.15);   // KI-Mitspieler macht keinen Torraum-Fehler
+  if(a.idx!==undefined&&(settings.torraum||!isHuman(a)))keepOut(a.pos,isHuman(a)?.03:.15);   // v9: Torraum gesperrt - niemand kommt hinein (auch nicht im Sprung oder mit Schwung)
 }
 function keepOut(v,m=.4){const dx=v.x-GOAL_X,d=Math.hypot(dx,v.z),R=TORRAUM_R+m;if(d<R){const s=R/(d||1);v.x=GOAL_X+dx*s;v.z*=s;}return v;}
 const inTorraum=p=>Math.hypot(p.pos.x-GOAL_X,p.pos.z)<TORRAUM_R;
@@ -583,7 +603,7 @@ const rightOf=p=>new V3(-p.face.z,0,p.face.x);
 function release(p,kind,shotType=null,target=null){
   ball.owner=null;ball.kind=kind;ball.shotType=shotType;ball.shooter=p;ball.target=target;
   ball.noPick=p;ball.noPickT=.4;ball.shotTime=game.t;
-  ball.netHit=false;ball.foot=false;ball.cleared=false;ball.defTry=false;
+  ball.netHit=false;ball.foot=false;ball.cleared=false;ball.defTry=false;ball.swish=false;
   if(kind==='shot'){ball.fromPass=false;keeper.decided=false;keeper.beaten=false;keeper.react=Math.max(.12,.3-.08*settings.keeper+gauss()*.04);keeper.err=.26*(1.35-.35*Math.min(settings.keeper,1.5));}
 }
 function take(p,hold){
@@ -687,14 +707,16 @@ function humanPassPlan(p,type,power,sx,sz,mode,hand,mate){
   else dir=new V3(p.face.x,0,p.face.z).normalize();   // ohne Stick: in Blickrichtung
   if(assist){   // Länge passend, aber die Aufladung zählt weiter etwas mit
     const need=type==='lob'||hand?dt0:dt0+2.2;
-    d=clamp(d,need*.85,need*1.3);
+    d=clamp(d,need*(p.directPass?1:.85),need*1.3);   // v9: Direktpass nie zu kurz
+  }else if(p.directPass&&(mode==='run'||type==='lob')&&dir.x*toT.x+dir.z*toT.z>Math.cos(deg(45))){   // v9: Direktpass △/○ grob Richtung Mitspieler: kommt mindestens bis zu ihm bzw. in seinen Lauf
+    const need=type==='lob'?dt0:dt0+1.5;d=clamp(d,need*.9,need*1.3);
   }
   const T=from.clone().addScaledVector(dir,d);T.y=0;
   return {from,dir,d,T,hand,assist,mate};
 }
 function doPass(p,type,power,sx,sz,noise=0,mode='man'){
-  if(passBlocked(p)){if(isHuman(p))toast('2 Pässe gespielt – jetzt abschließen!','#ffb3b3');return;}
-  if(settings.passRule&&p.pos.x>0){game.passes++;if(isHuman(p)||settings.ctrl==='switch')toast(game.passes>=2?'Pass 2/2 – jetzt abschließen':'Pass 1/2','#cfe8ff');}
+  if(passBlocked(p)){if(isHuman(p))passDotsBlink();return;}
+  if(settings.passRule&&p.pos.x>0)game.passes++;   // v9: Anzeige über die grünen Punkte oben (kein Text)
   const pl=passPlan(p,type,power,sx,sz,mode);const mate=pl.mate;let {dir,d,hand}=pl;
   if(noise){d*=1+gauss()*noise;const a=gauss()*noise*.5;dir=new V3(dir.x*Math.cos(a)-dir.z*Math.sin(a),0,dir.x*Math.sin(a)+dir.z*Math.cos(a));}
   const p0=ball.pos.clone();
@@ -810,7 +832,10 @@ function korbShot(p){
   if(a<=z.half){e=off/z.half*.05+gauss()*sdD;l=gauss()*sdD;res='Perfekt!';col='#7CFFB2';}
   else if(a<=z.half+z.yel){e=sg*(.2+.1*(a-z.half)/z.yel)+gauss()*sdD*.5;l=gauss()*(.05+sdD*.5);res=off<0?'Knapp – etwas kurz':'Knapp – etwas weit';col='#ffe07a';}
   else{e=sg*(.32+(a-z.half-z.yel)*6);l=gauss()*.15;res=off<0?'Zu früh losgelassen':'Zu spät losgelassen';col='#ff9b9b';}
-  const run=Math.hypot(p.vel.x,p.vel.z)/7.4;e+=gauss()*run*.2;l+=gauss()*run*.25;
+  const run=Math.hypot(p.vel.x,p.vel.z)/7.4;
+  if(res==='Perfekt!'){   // v9: perfekter Wurf = sauber durch die Mitte, berührt nur das Netz (Rest-Streuung höchstens 4 cm, Ring hat 13 cm Luft)
+    e=clamp(off/z.half*.02+gauss()*.012+gauss()*run*.01,-.04,.04);l=clamp(gauss()*.012,-.03,.03);}
+  else{e+=gauss()*run*.2;l+=gauss()*run*.25;}
   e=Math.max(e,-(dist-2.5));
   const dir=new V3(HOOP.x-from.x,0,HOOP.z-from.z).normalize();
   const perp=new V3(-dir.z,0,dir.x);
@@ -820,7 +845,7 @@ function korbShot(p){
   const v=Math.sqrt(G*D*D/Math.max(2*Math.cos(th)**2*(D*Math.tan(th)-h),.01));
   const hd=new V3(tgt.x-from.x,0,tgt.z-from.z).normalize();
   ball.pos.copy(from);ball.vel.set(hd.x*v*Math.cos(th),v*Math.sin(th),hd.z*v*Math.cos(th));
-  release(p,'shot','korb');ball.korbRes=res;stats.korb.v++;updateStatsHUD();
+  release(p,'shot','korb');ball.korbRes=res;ball.swish=res==='Perfekt!';stats.korb.v++;updateStatsHUD();
   p.korbT=.45;sfx('throw');
 }
 
@@ -839,16 +864,21 @@ function faceMove(p,dt){const sp=Math.hypot(p.vel.x,p.vel.z);if(sp>.4)faceTo(p,p
 // v8 Ausdauer in 5 Segmenten (je Angriff voll): ein Segment = 1,5 s Sprint. Ist es leer, 3 s kein Sprint.
 // Nach dem 5. Segment lädt die Leiste in 10 s komplett auf - erst dann wieder Sprint. Sonst keine Erholung.
 const STAM_SEG=5,SEG_TIME=1.5,SEG_LOCK=3,STAM_REFILL=10;
+// v9: Verteidiger hat eine eigene, knappere Ausdauer: 3 Segmente à 1,2 s, leer = 3 s Pause, danach 8 s Aufladen.
+// Müde läuft er höchstens DEF_V_TIRED (langsamer als ein Angreifer ohne Sprint).
+const STAM_CFG={seg:STAM_SEG,t:SEG_TIME,lock:SEG_LOCK,refill:STAM_REFILL,thr:5.6};
+const DEF_STAM={seg:3,t:1.2,lock:3,refill:8,thr:5.2},DEF_V_TIRED=4.6;
 function staminaUpdate(p,dt,sprinting){
+  const C=p.idx===2?DEF_STAM:STAM_CFG;
   if(p.stam===undefined){p.stam=1;p.sprintLock=0;p.refill=false;}
-  if(p.refill){p.stam=Math.min(1,p.stam+dt/STAM_REFILL);if(p.stam>=1)p.refill=false;p.tired=p.refill;return;}
+  if(p.refill){p.stam=Math.min(1,p.stam+dt/C.refill);if(p.stam>=1)p.refill=false;p.tired=p.refill;return;}
   if(p.sprintLock>0){p.sprintLock-=dt;p.tired=p.sprintLock>0;return;}
   p.tired=false;
   const sp=Math.hypot(p.vel.x,p.vel.z);
-  if(sprinting&&sp>5.6){
-    const segEnd=(Math.ceil(p.stam*STAM_SEG-1e-6)-1)/STAM_SEG;
-    p.stam=Math.max(segEnd,p.stam-dt/(SEG_TIME*STAM_SEG));
-    if(p.stam<=segEnd+1e-6){p.stam=Math.max(0,segEnd);p.tired=true;if(p.stam<=1e-4){p.stam=0;p.refill=true;}else p.sprintLock=SEG_LOCK;}
+  if(sprinting&&sp>C.thr){
+    const segEnd=(Math.ceil(p.stam*C.seg-1e-6)-1)/C.seg;
+    p.stam=Math.max(segEnd,p.stam-dt/(C.t*C.seg));
+    if(p.stam<=segEnd+1e-6){p.stam=Math.max(0,segEnd);p.tired=true;if(p.stam<=1e-4){p.stam=0;p.refill=true;}else p.sprintLock=C.lock;}
   }
 }
 const fatigue=p=>1+.5*(p.refill?1-(p.stam??1):0);   // direkt nach dem letzten Segment etwas ungenauer (bis x1,5), erholt sich mit der Leiste
@@ -898,11 +928,11 @@ function humanUpdate(p,dt,play){
   // v8: X = Tackling gegen den Verteidiger mit Ball
   if(pressed('cross')&&!has&&defActive()&&ball.owner===D){if(p.tackleCD<=0)attTackle(p);prev.cross=true;}
   // X / △
-  if(has&&!ch&&!picking&&passBlocked(p)&&(pressed('cross')||pressed('tri')||pressed('circle'))){toast('2 Pässe gespielt – jetzt abschließen!','#ffb3b3');prev.cross=prev.tri=prev.circle=true;}
+  if(has&&!ch&&!picking&&passBlocked(p)&&(pressed('cross')||pressed('tri')||pressed('circle'))){passDotsBlink();prev.cross=prev.tri=prev.circle=true;}
   // v7 Direktpass: Ball ist zu mir unterwegs -> X/△/○ halten = Pass vorbereiten (Kraft + Stick), er wird ohne Annahme direkt weitergespielt
   const dpOK=!has&&!ch&&!p.armed&&!p.dpass&&canDirect(p)&&ball.passFrom===other(p);
   if(dpOK&&(pressed('cross')||pressed('tri')||pressed('circle'))){
-    if(passBlocked(p)){toast('2 Pässe gespielt – jetzt abschließen!','#ffb3b3');}
+    if(passBlocked(p)){passDotsBlink();}
     else{const mode=pressed('cross')?'man':pressed('tri')?'run':'lob';p.charge={kind:'dpass',mode,t:0,p:0};}
     prev.cross=prev.tri=prev.circle=true;
   }
@@ -914,6 +944,7 @@ function humanUpdate(p,dt,play){
   // L1
   if(pressed('l1')){
     if(has&&!ch){if(ball.hold==='foot')startPickup(p);else if(ball.hold==='hand')ball.hold='foot';}
+    else if(defActive()&&ball.owner===D&&settings.ctrl==='switch'){setCtrl(1-ctrl);prev.l1=true;return;}   // v9: Verteidiger hat den Ball -> L1 wechselt den Spieler
     else if(!has)p.catchBuf=.25;
   }
   if(p.catchBuf>0){p.catchBuf-=dt;if(canCatch(p)){take(p,'hand');p.catchBuf=0;}}
@@ -923,7 +954,7 @@ function humanUpdate(p,dt,play){
     c.t+=dt;
     if(c.kind==='dpass'){
       if(!canDirect(p)){p.charge=null;}
-      else{c.p=Math.min(1,c.t/PASS_TIME);const btn={man:'cross',run:'tri',lob:'circle'}[c.mode];
+      else{c.p=Math.min(1,c.t/DPASS_TIME);const btn={man:'cross',run:'tri',lob:'circle'}[c.mode];
         if(!inp[btn]){p.dpass={mode:c.mode,p:c.p,t:game.t};p.charge=null;}}
     }
     else if(c.kind!=='direkt'&&ball.owner!==p){p.charge=null;}
@@ -946,7 +977,8 @@ function humanUpdate(p,dt,play){
 
 // ================= KI-Spieler =================
 function moveTo(p,tgt,maxSp,dt){
-  staminaUpdate(p,dt,maxSp>6.2);if(p.tired)maxSp=Math.min(maxSp,5.4*settings.speed);
+  if(p.idx===2){staminaUpdate(p,dt,maxSp>5.2*settings.speed);if(p.tired)maxSp=Math.min(maxSp,DEF_V_TIRED*settings.speed);}
+  else{staminaUpdate(p,dt,maxSp>6.2);if(p.tired)maxSp=Math.min(maxSp,5.4*settings.speed);}
   const d=new V3(tgt.x-p.pos.x,0,tgt.z-p.pos.z);const L=d.length();
   const want=L>.15?d.multiplyScalar(Math.min(maxSp,L*3.2)/L):new V3();
   moveWith(p,want,dt,7);
@@ -1042,27 +1074,46 @@ function aiHolder(p,dt,play){
 }
 
 // ================= Verteidiger (v8, optional) =================
-function defGain(hold,how){
+// v9 Verteidiger-Werte (alle selbst festgelegt, siehe Abschlussbericht)
+const DEF_V_DRUCK=5.0,DEF_V_MANN=4.3,DEF_V_SPRINT=6.5,DEF_V_IC=5.0,DEF_V_LOB=5.2;   // m/s (Angreifer: 5,4 normal, 7,4 Sprint). Sprint (über 5,2 m/s) kostet Ausdauer, siehe DEF_STAM
+const DEF_IC_FLAT=.22,DEF_IC_HAND=.3,DEF_IC_LOB=.15;                               // Abfang-Chancen
+const DEF_DRIBBLE_V=4.0,DEF_DRIBBLE_T=2.2;                                         // mit Ball: so schnell/lange nach vorn dribbeln, dann klären
+function defGain(hold){
   ball.owner=D;ball.hold=hold;ball.kind='loose';ball.shotType=null;ball.target=null;ball.korbRes=null;ball.fromPass=false;ball.passFrom=null;ball.cleared=false;ball.defTry=false;
   for(const p of P){if(p.charge&&p.charge.kind==='korb')korbFill=0;p.charge=null;p.armed=null;p.dpass=null;p.aiCharge=null;p.pendingThrow=null;p.receivePlan=null;}
-  D.holdT=0;if(hold==='hand'){D.catchT=.3;sfx('catch');}else sfx('catch');
-  toast(how+' – X: Tackling!','#ffb3b3',1.2);
+  D.holdT=0;D.dribT=0;if(hold==='hand'){D.catchT=.3;sfx('catch');}else sfx('catch');
+  game.passes=0;   // v9: Ballverlust an den Gegner -> Passzähler zurück
+  D.windT=0;D.tkTarget=null;
 }
-function defTackle(o,korb){   // Verteidiger grätscht / greift nach dem Ball
+// v9: Tackling in zwei Phasen - erst sichtbar ausholen (DEF_WIND s, er bleibt fast stehen), dann Grätsche/Griff.
+// Ob es klappt, wird erst am Ende der Ausführung entschieden: Wer in der Zeit weg ist, behält den Ball.
+const DEF_WIND=.26,DEF_TK_T=.42,DEF_TK_CD=2.4,DEF_MISS_STUN=.9;
+function defTackle(o,korb){   // Verteidiger setzt zum Tackling an (Ausholen)
+  D.windT=DEF_WIND;D.tkTarget=o;D.tkKorb=korb;D.handTackle=ball.hold!=='foot';D.tackleCD=DEF_TK_CD;
+}
+function defTackleExec(){   // nach dem Ausholen: Grätsche bzw. Griff nach dem Ball
+  const o=D.tkTarget;if(!o||ball.owner!==o){D.tkTarget=null;return;}
   const d=new V3(ball.pos.x-D.pos.x,0,ball.pos.z-D.pos.z);const L=d.length()||1;d.divideScalar(L);
-  D.vel.copy(d).multiplyScalar(6.5);D.tackleT=.32;D.tackleCD=1.5;D.handTackle=ball.hold!=='foot';
-  let pc=korb?.8:ball.hold==='foot'?.5:.45;
-  {const ov=Math.hypot(o.vel.x,o.vel.z);if(ov>6)pc-=.2;else if(ov>3)pc-=.1;}   // wer läuft, ist schwerer zu stellen
-  if(o.jumpT>0)pc-=.2;
-  if(L<(korb?1.75:1.5)&&Math.random()<pc){const h=ball.hold==='foot'?'foot':'hand';defGain(h,h==='foot'?'Tackling – Ball weg':'Ball aus der Hand geschlagen');}
-  else{D.stunT=.55;if(isHuman(o))toast('Tackling abgewehrt','#9fd3ff',.8);}
+  D.vel.copy(d).multiplyScalar(6.2);D.tackleT=DEF_TK_T;D.tkRes=null;D.handTackle=ball.hold!=='foot';
+}
+function defTackleResolve(){   // Treffer? (läuft während der Grätsche, einmal je Tackling)
+  const o=D.tkTarget;if(!o||D.tkRes)return;
+  if(ball.owner!==o){D.tkRes='weg';return;}
+  const L=distH(D.pos,ball.pos),korb=D.tkKorb;
+  if(L>(korb?1.25:1.05))return;   // noch nicht dran - vielleicht gleich (sonst verfehlt am Ende)
+  D.tkRes='dran';
+  let pc=korb?.42:ball.hold==='foot'?.3:.26;   // v8: .8 / .5 / .45
+  {const ov=Math.hypot(o.vel.x,o.vel.z);if(ov>6)pc-=.12;else if(ov>3)pc-=.06;}   // wer läuft, ist schwerer zu stellen
+  if(o.jumpT>0)pc-=.12;
+  {const tD2=new V3(D.pos.x-o.pos.x,0,D.pos.z-o.pos.z).normalize(),fr=tD2.x*o.face.x+tD2.z*o.face.z;   // fr<0: Verteidiger kommt von hinten
+   if(fr<-.3)pc*=.3;else if(fr<.2)pc*=.7;}
+  if(Math.random()<Math.max(.03,pc)){const h=ball.hold==='foot'?'foot':'hand';defGain(h);}
 }
 function attTackle(p){   // Angreifer (Mensch: X) holt sich den Ball vom Verteidiger zurück
   const d=new V3(D.pos.x-p.pos.x,0,D.pos.z-p.pos.z);const L=d.length()||1;d.divideScalar(L);
   p.vel.copy(d).multiplyScalar(6.5);p.tackleT=.3;p.tackleCD=.9;p.handTackle=ball.hold!=='foot';
   const dB=distH(p.pos,ball.pos);
-  if(ball.owner===D&&dB<1.6&&Math.random()<.6){const h=ball.hold==='foot'?'foot':'hand';D.stunT=.6;take(p,h);toast('Ball erobert!','#7CFFB2',1);}
-  else if(isHuman(p))toast(dB<1.6?'Tackling verfehlt':'Zu weit weg','#ffb3b3',.8);
+  if(ball.owner===D&&dB<1.6&&Math.random()<.6){const h=ball.hold==='foot'?'foot':'hand';D.stunT=.6;take(p,h);}   // v9: ohne Texteinblendung
 }
 function defClear(){   // Verteidiger schlägt den Ball weit raus (hoch) - mit L1 abfangbar
   const from=D.pos.clone().addScaledVector(D.face,.3);from.y=ball.hold==='hand'?1.7:BALL_R;
@@ -1078,35 +1129,49 @@ function defUpdate(dt){
   D.g.visible=defActive();
   if(!defActive())return;
   if(game.state!=='play'){moveWith(D,new V3(),dt,5);return;}
-  if(D.stunT>0){D.stunT-=dt;moveWith(D,new V3(),dt,5);return;}
-  if(ball.owner===D){   // Ballbesitz: kurz vom Tor weg dribbeln, dann klären
-    D.holdT+=dt;moveWith(D,new V3(-4.2*settings.speed,0,0),dt,6);faceMove(D,dt);
-    if(D.holdT>1.0)defClear();return;
+  if(D.stunT>0){D.stunT-=dt;moveWith(D,new V3(),dt,5);staminaUpdate(D,dt,false);return;}
+  if(D.windT>0){   // v9: sichtbares Ausholen vor dem Tackling (bremst fast ganz ab)
+    D.windT-=dt;moveWith(D,D.vel.clone().multiplyScalar(.25),dt,10);faceTo(D,ball.pos.x,ball.pos.z,dt,10);
+    if(D.windT<=0)defTackleExec();return;}
+  if(D.tackleT>0){moveWith(D,new V3(),dt);defTackleResolve();if(D.tackleT<=0&&D.tkRes!=='dran'&&ball.owner!==D){D.stunT=DEF_MISS_STUN;}if(D.tackleT<=0)D.tkTarget=null;return;}
+  if(ball.owner===D){   // v9: Ballbesitz: erst am Fuß nach vorn (vom Tor weg) dribbeln, dann weit klären
+    D.holdT+=dt;
+    if(ball.hold==='hand'&&D.holdT>.35){ball.hold='foot';}   // Ball ablegen und losdribbeln
+    const dir=new V3(-1,0,-D.pos.z*.04).normalize();
+    const free=P.every(p=>distH(p.pos,D.pos)>2.2);
+    moveWith(D,dir.multiplyScalar((ball.hold==='foot'?DEF_DRIBBLE_V:1.5)*settings.speed),dt,5);faceMove(D,dt);
+    if(D.holdT>DEF_DRIBBLE_T||(D.holdT>DEF_DRIBBLE_T*.55&&!free)||D.pos.x<FX0+3)defClear();return;
   }
   if(D.startT>0){D.startT-=dt;moveWith(D,new V3(),dt,6);faceTo(D,ball.pos.x,ball.pos.z,dt,6);return;}
   let tgt=D.pos.clone(),sp=5*settings.speed;
   const o=ball.owner;
+  // v9: Tempo-Werte (v8: Druck 5,6 / Korbwurf 6,6 / Abfangen 5,4 / hoher Ball 6,4 m/s). Über 5,4 m/s kostet Ausdauer (wie bei den Angreifern).
   if(o!==D.lastO){D.lastO=o;D.ownT=0;}D.ownT+=dt;
   if(o){
     const korb=!!(o.charge&&o.charge.kind==='korb'),d=distH(D.pos,o.pos),M=other(o);
     const shoot=!!(o.charge&&o.charge.kind==='wurf')||!!o.pendingThrow;
     if(korb||shoot||d<2.8||(d<6&&D.ownT>1.6)){   // Druck auf den Ballführer, beim Korbwurf mit höchster Priorität
-      tgt=ball.pos.clone();sp=(korb?6.6:5.6)*settings.speed;
-      if(D.tackleCD<=0&&D.tackleT<=0&&distH(D.pos,ball.pos)<(korb?1.6:1.35))defTackle(o,korb);
+      tgt=ball.pos.clone();sp=(d<2.2?DEF_V_MANN:korb||shoot?DEF_V_SPRINT:DEF_V_DRUCK)*settings.speed;   // v9: Korbwurf/Wurf = Sprint hin (Priorität), am Mann aber langsamer
+      if(D.tackleCD<=0&&D.tackleT<=0&&distH(D.pos,ball.pos)<(korb?1.5:1.25)&&Math.random()<(korb?.12:.06))defTackle(o,korb);   // nicht sofort - zögert
     }else{   // Passweg zum Mitspieler zustellen, leicht torwärts versetzt
       const L=new V3(M.pos.x-o.pos.x,0,M.pos.z-o.pos.z),len=L.length()||1;
       tgt=o.pos.clone().addScaledVector(L,clamp(3.5/len,.3,.6));tgt.x+=1.6;sp=4.8*settings.speed;   // nicht exakt auf der Linie: Passweg zustellen, aber Lücke lassen
     }
-  }else if(!game.saved&&ball.kind==='lob'&&!ball.cleared){tgt=(lobLanding(2.2)||ball.pos).clone();sp=6.4*settings.speed;}
+  }else if(!game.saved&&ball.kind==='lob'&&!ball.cleared){   // v9: hoher Ball - nur hin, wenn er den Landepunkt rechtzeitig erreichen kann
+    const Lp=lobLanding(2.2)||ball.pos;
+    if(ball.passTime!==D.lobPass){D.lobPass=ball.passTime;const L2=lobLanding(2.6);const tl=L2?(()=>{const v=ball.vel,p=ball.pos;const disc=v.y*v.y+2*G*(p.y-2.6);return (v.y+Math.sqrt(Math.max(0,disc)))/G;})():0;
+      D.lobGo=!!L2&&distH(L2,D.pos)-.9<=DEF_V_LOB*settings.speed*Math.max(0,tl-.3);}
+    if(D.lobGo){tgt=Lp.clone();sp=DEF_V_LOB*settings.speed;}else{const R=ball.target;tgt=R?R.pos.clone().lerp(new V3(GOAL_X,0,0),.25):D.pos.clone();sp=4.6*settings.speed;}
+  }
   else if(!game.saved&&ball.kind!=='shot'&&!ball.cleared){
     if(ball.fromPass&&ball.passTime!==D.icPass){   // beim Pass einmal entscheiden: steht er nah genug an der Passlinie?
       D.icPass=ball.passTime;const v=new V3(ball.vel.x,0,ball.vel.z),vl=v.length()||1;v.divideScalar(vl);
       const rel=new V3(D.pos.x-ball.pos.x,0,D.pos.z-ball.pos.z),along=rel.dot(v),perp=Math.abs(rel.x*v.z-rel.z*v.x);
-      const len=ball.target?distH(ball.pos,ball.target.pos):12;D.goIC=along>0&&along<len+1&&perp<(ball.kind==='lob'?1.8:1.1);D.icPerp=perp;}
+      const len=ball.target?distH(ball.pos,ball.target.pos):12;D.goIC=along>0&&along<len+1&&perp<(ball.kind==='lob'?1.3:1.0);D.icPerp=perp;}   // v9: engerer Passweg (v8: 1,8 / 1,1 m)
     const R=ball.target;
     if(ball.fromPass&&game.t-ball.passTime<.25)tgt=D.pos.clone().addScaledVector(D.vel,.15);                 // Reaktionszeit
-    else if(!ball.fromPass||D.goIC||!R){tgt=getIntercept(D).clone();sp=5.4*settings.speed;}
-    else{tgt=R.pos.clone().lerp(new V3(GOAL_X,0,0),.18);sp=5.4*settings.speed;}                              // Passweg verpasst: Annehmer stellen
+    else if(!ball.fromPass||D.goIC||!R){tgt=getIntercept(D).clone();sp=DEF_V_IC*settings.speed;}
+    else{tgt=R.pos.clone().lerp(new V3(GOAL_X,0,0),.18);sp=DEF_V_IC*settings.speed;}                              // Passweg verpasst: Annehmer stellen
   }
   keepOut(tgt,.6);tgt.x=clamp(tgt.x,FX0+.5,GOAL_X-.5);tgt.z=clamp(tgt.z,-FZ+.5,FZ-.5);
   moveTo(D,tgt,sp,dt);
@@ -1120,18 +1185,18 @@ function defBallChecks(){   // Abfangen (flach = Fuß, hoch = Hand) und Schüsse
   if(ball.fromPass&&ball.kind!=='shot'&&!D.goIC&&dh>.45)return;   // kein Abfangversuch, wenn er nicht im Passweg stand (außer Ball direkt an ihn)
   if(ball.kind==='shot'){
     if(ball.shotType!=='korb'&&dh<.5&&y<1.9){ball.defTry=true;
-      if(Math.random()<.6){ball.vel.set(-Math.abs(ball.vel.x)*.25+gauss(),Math.abs(ball.vel.y)*.3+1+Math.random()*2,ball.vel.z*.3+gauss()*2);ball.kind='loose';ball.fromPass=false;D.catchT=.25;sfx('save');toast('Geblockt!','#9fd3ff',.9);}}
+      if(Math.random()<.45){ball.vel.set(-Math.abs(ball.vel.x)*.25+gauss(),Math.abs(ball.vel.y)*.3+1+Math.random()*2,ball.vel.z*.3+gauss()*2);ball.kind='loose';ball.fromPass=false;D.catchT=.25;sfx('save');}}   // v9: ohne Text, .45 (v8 .6)
     return;
   }
   const bv=Math.hypot(ball.vel.x,ball.vel.z),fast=clamp(1.45-bv/16,.35,1)*(ball.fromPass&&!D.goIC?.5:1);   // nicht im Passweg gestanden: nur halbe Chance   // harte Pässe sind schwerer abzufangen
   if(ball.fromPass&&ball.passFrom&&game.t-ball.passTime<.18&&distH(D.pos,ball.passFrom.pos)<2.2){if(Math.random()<.5)ball.defTry=true;return;}   // ganz nah: Pass am Verteidiger vorbei gespielt (keine Reaktionszeit)
   if(y<.6&&dh<.7){ball.defTry=true;
-    const pc=(ball.kind==='pass'?.35:ball.kind==='loose'?.9:.35)*(ball.kind==='loose'?1:fast);
-    if(Math.random()<pc){defGain('foot',ball.kind==='loose'?'Verteidiger am Ball':'Pass abgefangen');return;}
+    const pc=(ball.kind==='pass'?DEF_IC_FLAT:ball.kind==='loose'?.75:DEF_IC_FLAT)*(ball.kind==='loose'?1:fast);   // v9: flach .22 (v8 .35), freier Ball .75 (v8 .9)
+    if(Math.random()<pc){defGain('foot');return;}
     if(Math.random()<.4){ball.vel.multiplyScalar(.7);ball.vel.x+=gauss()*1.2;ball.vel.z+=gauss()*1.2;ball.noPick=D;ball.noPickT=.6;sfx('catch');}   // abgefälscht, läuft weiter
-  }else if(y>=.6&&y<2.9&&dh<1.0){ball.defTry=true;D.jumpT=D.jumpT||(y>2.2?JUMP_T:0);
-    const pc=(ball.kind==='throwpass'?.5:ball.kind==='lob'?.5:.55)*(ball.kind==='lob'?1:fast);
-    if(Math.random()<pc){defGain('hand','Ball abgefangen');return;}
+  }else if(y>=.6&&y<2.6&&dh<.9){ball.defTry=true;D.jumpT=D.jumpT||(y>2.1?JUMP_T:0);
+    const pc=(ball.kind==='throwpass'?DEF_IC_HAND:ball.kind==='lob'?DEF_IC_LOB:.4)*(ball.kind==='lob'?1:fast);   // v9: Wurfpass .3 (v8 .5), hoher Ball .15 (v8 .5)
+    if(Math.random()<pc){defGain('hand');return;}
     if(Math.random()<.4){ball.vel.multiplyScalar(.6);ball.vel.y=Math.abs(ball.vel.y)*.3+1;ball.noPick=D;ball.noPickT=.6;sfx('catch');}   // mit der Hand abgefälscht
   }
 }
@@ -1294,6 +1359,7 @@ function capsule(ax,ay,az,bx2,by,bz,rad,rest){
   return 0;
 }
 function collideRim(){
+  if(ball.swish&&!ball.inHoop&&ball.vel.y<0)return;   // v9: perfekter Korbwurf geht ohne Ringkontakt durch (Bahn zielt mittig, dies nur als Absicherung)
   const p=ball.pos,v=ball.vel;
   const dx=p.x-HOOP.x,dz=p.z-HOOP.z,rho=Math.hypot(dx,dz);
   if(rho<1e-4||Math.abs(p.y-HOOP.y)>.2||Math.abs(rho-RIM_R)>.2)return;
@@ -1313,11 +1379,11 @@ function collideFence(prev){
     p.x=front?FENCE_X-r:FENCE_X+r;const s=Math.abs(v.x);v.x=(front?-1:1)*s*.22;v.z*=.6;v.y*=.7;
     const net=p.z<0?fenceL:fenceR;const cz=p.z<0?-(FENCE_GAP+fenceW/2):(FENCE_GAP+fenceW/2);
     net.hit(-(p.z-cz),p.y-FENCE_H/2,(front?1:-1)*Math.min(s,25)*.25,.6);
-    sfx(ball.foot?'fence':'fenceSoft',clamp(s/12,.25,1));
+    sfx(ball.foot?'fence':'fenceThrow',clamp(s/(ball.foot?24:16),0,1));   // v9: Fuß: zaun.mp3 ab ~20 m/s; Wurf: zaun_3 ab ~13 m/s
   }
   if(settings.gate&&(front||back)&&Math.abs(p.z)<=FENCE_GAP+.02&&p.y+r>gate.y&&p.y-r<gate.y+GATE_H){
     p.x=front?FENCE_X-r:FENCE_X+r;const s=Math.abs(v.x);v.x=(front?-1:1)*s*.25;v.z*=.6;v.y=v.y*.6+(p.y<gate.y+.2?-1:0);
-    sfx(ball.foot?'fence':'fenceSoft',clamp(s/12,.25,1));
+    sfx(ball.foot?'fence':'fenceThrow',clamp(s/(ball.foot?24:16),0,1));   // v9: Fuß: zaun.mp3 ab ~20 m/s; Wurf: zaun_3 ab ~13 m/s
   }
   for(const s of [-1,1]){const h=capsule(FENCE_X,0,s*FENCE_GAP,FENCE_X,FENCE_H,s*FENCE_GAP,.06,.4);if(h>1)sfx('alu',clamp(h/14,.2,.7));}
 }
@@ -1330,7 +1396,7 @@ function collideNet(prev){
     for(const s of [-1,1]){if(inX&&p.y<GOAL_H&&s*prev.z-r>=GOAL_HW&&s*p.z-r<GOAL_HW){netPoke(p.x,p.y,s*GOAL_HW,v.x*.2,v.y*.2,v.z*.5,.3);p.z=s*(GOAL_HW+r);v.z=s*Math.abs(v.z)*.2;sfx('goalNetOut',.3);}}
   }else{
     // weiches Netz: der Ball dehnt es aus (Feder + Dämpfung), max. ~75 cm nach hinten
-    const h=1/480,soft=(pen,vn,lim,k)=>{if(pen<=0)return vn;if(!ball.netHit&&vn>3){ball.netHit=true;netPoke(p.x,p.y,p.z,v.x*.35,v.y*.35,v.z*.35,.5);sfx('goalNet',clamp(vn/24,.3,1));}
+    const h=1/480,soft=(pen,vn,lim,k)=>{if(pen<=0)return vn;if(!ball.netHit&&vn>3){ball.netHit=true;netPoke(p.x,p.y,p.z,v.x*.35,v.y*.35,v.z*.35,.5);const sp=v.length(),H=ball.foot?NET_HARD_FOOT:NET_HARD_HAND;sfx(sp>=H?'goalNetHard':'goalNet',sp>=H?clamp((sp-H)/8,0,1):clamp((sp-4)/(H-4),0,1));}
       vn-=(k*pen+(vn>0?9:60)*vn)*h;return vn;};
     {const pen=p.x+r-GBX;v.x=soft(pen,v.x,.75,620);if(pen>.75){p.x=GBX+.75-r;v.x=Math.min(v.x,0);}}
     {const sg=Math.sign(p.z)||1,pen=Math.abs(p.z)+r-GOAL_HW;const vn=soft(pen,sg*v.z,.4,900);v.z=sg*vn;if(pen>.4){p.z=sg*(GOAL_HW+.4-r);v.z=-sg*Math.abs(v.z)*.1;}}
@@ -1397,8 +1463,8 @@ function tryPickup(dt){
 function directPassExec(p,mode,power){
   const type=mode==='lob'?'lob':'flat',m=mode==='lob'?'man':mode;
   const sx=inp.mag>.3?inp.mx:0,sz=inp.mag>.3?inp.mz:0;
-  ball.owner=null;ball.hold='foot';
-  doPass(p,type,power,sx,sz,mode==='run'?0:.07,m);
+  ball.owner=null;ball.hold='foot';p.directPass=true;
+  doPass(p,type,Math.max(DPASS_MIN,power),sx,sz,mode==='run'?0:.07,m);p.directPass=false;
   p.kickT=p.kickT0=.26;p.kickH=mode==='lob'?1.15:.75;p.dpass=null;p.charge=null;
 }
 function directChecks(){
@@ -1475,7 +1541,7 @@ function checkEnd(dt){
   game.t+=dt;
   if(game.saved){game.savedT+=dt;if(game.savedT>.8)endAttack(null,'','',1.3);return;}
   if(settings.torraum&&!(ball.kind==='shot'&&!ball.owner)){const f=P.find(inTorraum);if(f){endAttack('Torraum betreten','Fehler'+who(f),'#ffd27a',1.6,true);return;}}
-  if(ball.cleared&&!ball.owner&&ball.kind!=='lob'){endAttack('Ballverlust','Verteidiger','#ffb3b3',1.5,true);return;}
+  if(ball.cleared&&!ball.owner&&ball.kind!=='lob'){endAttack(null,'','',1.5);return;}   // v9: Ballverlust ohne Texteinblendung
   if(ball.owner){const q=ball.owner.pos;if(q.x<FX0-.05||Math.abs(q.z)>FZ+.05||(q.x>GOAL_X+.05&&Math.abs(q.z)>GOAL_HW)){endAttack('Aus','','#cccccc',1.3,true);return;}}
   if(!ball.owner){
     const p=ball.pos;
@@ -1492,7 +1558,7 @@ function newAttack(){
   ctrl=0;mateRequest=null;
   P[0].pos.set(-3,0,-2);P[1].pos.set(1.5,0,4.5);
   for(const p of P){p.vel.set(0,0,0);p.face.set(1,0,0);Object.assign(p,{holdT:0,charge:null,armed:null,catchBuf:0,spot:null,spotT:0,plan:null,aiCharge:null,receivePlan:null,celebT:0,kickT:0,throwT:0,korbT:0,catchT:0,pickT:0,decideAt:.6,stam:1,tired:false,sprintLock:0,refill:false,tackleT:0,grabT:0,tackleCD:0,passLockT:0,jumpT:0,jumpH:0,pendingThrow:null,dpass:null});}
-  D.pos.set(GOAL_X-8,0,0);D.vel.set(0,0,0);D.face.set(-1,0,0);Object.assign(D,{lastO:null,ownT:0,holdT:0,tackleT:0,tackleCD:0,stunT:0,startT:.35,stam:1,tired:false,sprintLock:0,refill:false,kickT:0,throwT:0,catchT:0,charge:null,ic:null,icT:0,passLockT:0,jumpT:0,jumpH:0});
+  D.pos.set(GOAL_X-8,0,0);D.vel.set(0,0,0);D.face.set(-1,0,0);Object.assign(D,{lastO:null,ownT:0,holdT:0,tackleT:0,tackleCD:0,stunT:0,windT:0,tkTarget:null,tkRes:null,lobPass:null,lobGo:false,dribT:0,startT:.35,stam:1,tired:false,sprintLock:0,refill:false,kickT:0,throwT:0,catchT:0,charge:null,ic:null,icT:0,passLockT:0,jumpT:0,jumpH:0});
   Object.assign(keeper,{mode:'ready',modeT:0,decided:true,x:KEEPER_X,hold:false,saveCD:0,catchT:0,track:false,rise:0});keeper.pos.set(KEEPER_X,0,0);
   Object.assign(ball,{owner:P[0],hold:'foot',kind:'loose',shotType:null,shooter:null,target:null,fromPass:false,passFrom:null,noPick:null,noPickT:0,inGoal:false,inHoop:false,korbRes:null,wasVolley:false,cleared:false,defTry:false});
   ball.vel.set(0,0,0);
@@ -1542,10 +1608,14 @@ function poseAthlete(p,dt){
     t.tw=lerp(.3,-.35,clamp((u-.15)/.5,0,1));t.lean=u<.5?-.14:-.14+.2*(u-.5)*2;t.bob=-.05*Math.sin(u*Math.PI)+(u>.55?.05*Math.sin((u-.55)/.45*Math.PI):0);}
   if(p.jumpT>0){const u=1-p.jumpT/JUMP_T;t.hL=.9*Math.sin(Math.PI*u)+.1;t.kL=-1.2*Math.sin(Math.PI*u)-.2;t.hR=-.25;t.kR=-.5;t.bob=0;}   // Handball-Sprungwurf: Schwungbein hoch
   if(p.celebT>0){p.celebT-=dt;t.sLz=t.sRz=2.9;t.sLx=.35;t.sRx=-.35;t.eL=t.eR=.2;t.bob=Math.abs(Math.sin(p.celebT*7))*.32;t.kL=t.kR=-.3;}
-  if(p.tackleT>0){   // v8 Tackling: Grätsche (Ball am Fuß) oder Griff nach dem Ball (in der Hand)
-    if(p.handTackle){t.lean=.45;t.sRz=t.sLz=1.5;t.eR=t.eL=.15;t.hL=.6;t.kL=-.5;t.hR=-.3;t.kR=-.3;t.bob=-.08;}
-    else{t.lean=.35;t.bob=-.32;t.hR=1.2;t.kR=-.08;t.hL=-.35;t.kL=-1.1;t.sLz=.9;t.sRz=-.4;t.eL=.3;}}
-  applyPose(p,t,dt,p.kickT>0||p.throwT>0||p.tackleT>0||(has&&ball.hold==='pickup')?28:13);
+  if(p.windT>0){   // v9: Ausholen vor dem Tackling - tief in die Knie, Oberkörper zurück, Arme auf
+    const u=1-clamp(p.windT/DEF_WIND,0,1);
+    t.lean=-.12-.1*u;t.bob=-.2*u-.05;t.hL=.55;t.kL=-1.0;t.hR=-.45-.35*u;t.kR=-1.2-.4*u;t.sLz=.9+.5*u;t.sRz=-.5-.4*u;t.sLx=.5;t.sRx=-.5;t.eL=t.eR=.6;t.tw=.3*u;}
+  if(p.tackleT>0){   // Tackling: Grätsche (Ball am Fuß) oder Hechtgriff nach dem Ball (in der Hand). v9: deutlicher, mit Rutschen und Aufstehen
+    const T0=p.idx===2?DEF_TK_T:.3,u=1-clamp(p.tackleT/T0,0,1),down=u<.7?Math.min(1,u/.2):1-(u-.7)/.3;
+    if(p.handTackle){t.lean=.25+.5*down;t.sRz=t.sLz=1.2+.6*down;t.eR=t.eL=.1;t.hL=.4+.4*down;t.kL=-.5-.4*down;t.hR=-.5*down;t.kR=-.2;t.bob=-.25*down;}
+    else{t.lean=-.15-.25*down;t.bob=-.62*down;t.hR=.4+1.1*down;t.kR=-.05;t.hL=-.1-.3*down;t.kL=-.6-.9*down;t.sLz=.4+.8*down;t.sRz=-.3-.6*down;t.sLx=.6*down;t.sRx=-.6*down;t.eL=.3;t.eR=.3;}}
+  applyPose(p,t,dt,p.kickT>0||p.throwT>0||p.tackleT>0||p.windT>0||(has&&ball.hold==='pickup')?28:13);
   p.g.position.set(p.pos.x,p.jumpH||0,p.pos.z);
   // in Kurven leicht reinlegen, Oberkörper verdreht sich gegen die Beine
   const yaw=Math.atan2(-p.face.z,p.face.x);let dy=yaw-(p.lastYaw??yaw);dy=Math.atan2(Math.sin(dy),Math.cos(dy));p.lastYaw=yaw;
@@ -1644,6 +1714,7 @@ function project(x,y,z){const v=new V3(x,y,z).project(camera);return{x:(v.x+1)/2
 let lastPadTxt='';
 function updateOverlay(dt){
   if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toastEl.style.opacity=0;}
+  updatePassDots(dt);
   const padTxt=(padName?'🎮 '+(/dualsense|054c/i.test(padName)?'DualSense':'Controller')+' verbunden':'Kein Controller erkannt – drück eine Taste am Controller (oder Tastatur)')+
     (actx&&actx.state==='running'?'':'<br>🔇 Für Sound einmal ins Spielfenster klicken')+
     '<br>Steuerung: '+(settings.ctrl==='switch'?'Ballführenden steuern':'KI-Mitspieler')+' · Hilfe: Touchpad / H';

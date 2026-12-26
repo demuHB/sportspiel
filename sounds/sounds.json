@@ -1,15 +1,17 @@
 {
-  "_info": "Je Ereignis eine Liste von Dateien aus diesem Ordner, sortiert von leise/weich nach laut/hart. Leere Liste = eingebauter Sound. Ereignisse ohne Stärke (pass, throw, catch, save, hoopNet) nehmen zufällig eine Datei.",
+  "_info": "Je Ereignis eine Liste von Dateien aus diesem Ordner, sortiert von leise/weich nach laut/hart. Leere Liste = eingebauter Sound. Ereignisse ohne Stärke (pass, throw, catch, save, hoopNet) nehmen zufällig eine Datei. v9: goalNet = weiche Netz-Treffer (< 15 m/s), goalNetHard = harte Schüsse/Würfe; fence = Fußschüsse an den Zaun, fenceThrow = Würfe/Pässe an den Zaun.",
   "kick": [],
   "pass": [],
   "throw": [],
   "catch": [],
   "bounce": [],
-  "goalNet": ["tornetz.mp3"],
+  "goalNet": ["netz_1.mp3", "netz_2.mp3", "netz_3.mp3", "netz_4.mp3"],
+  "goalNetHard": ["tornetz.mp3"],
   "hoopNet": ["korb_swish.mp3"],
   "alu": ["alu.mp3"],
   "rim": ["ring_2.mp3", "ring_1.mp3", "ring_5.mp3", "ring_4.mp3", "ring_3.mp3"],
   "board": [],
-  "fence": ["zaun.mp3"],
+  "fence": ["zaun_1.mp3", "zaun_2.mp3", "zaun_3.mp3", "zaun.mp3"],
+  "fenceThrow": ["zaun_1.mp3", "zaun_2.mp3", "zaun_3.mp3"],
   "save": []
 }
