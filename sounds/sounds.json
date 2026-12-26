@@ -1,0 +1,15 @@
+{
+  "_info": "Je Ereignis eine Liste von Dateien aus diesem Ordner, sortiert von leise/weich nach laut/hart. Leere Liste = eingebauter Sound. Ereignisse ohne Stärke (pass, throw, catch, save, hoopNet) nehmen zufällig eine Datei.",
+  "kick": [],
+  "pass": [],
+  "throw": [],
+  "catch": [],
+  "bounce": [],
+  "goalNet": [],
+  "hoopNet": [],
+  "alu": [],
+  "rim": [],
+  "board": [],
+  "fence": [],
+  "save": []
+}

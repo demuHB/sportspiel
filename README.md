@@ -18,3 +18,16 @@ Keeper kommt bei Ball in der Hand weiter heraus, blockt Korbwürfe aus kurzer Di
 Spieler kann ins Aus laufen (= Aus). Pässe laden langsamer (1,4 s), Richtung kommt vom Stick (Einrasten nur < 12°), zu lange Pässe/Flanken gehen ins Aus.
 X während Schuss/Wurf/Korbwurf aufladen = abbrechen. L2 halten + □ = Heber (grüner Bereich der Leiste = gutes Timing).
 Würfe und Schüsse streuen weniger. Rechter Stick (bzw. Numpad 8/4/5/6) lenkt den Mitspieler. Angreifer lockerer animiert.
+
+Neu in v5:
+- Keeper: darf nur im kleinen hellblauen Halbkreis (1,7 m) heraus, blockt keine Korbwürfe mehr, steht nach dem Hechtsprung schneller auf.
+  Mitte hält er fast immer, Ecken (vor allem von nah mit der Hand) kaum. Bug behoben: Heber ins Tor wurde als „Keeper-Ball“ gewertet.
+- Tor: keine hinteren Stangen mehr; nur die Pfosten vorn stehen, die hinteren Ecken sind mit Seilen am Zaun abgespannt.
+  Netz ist jetzt ein echter Stoff (Gitter-Simulation) und beult an der Trefferstelle bis ~65 cm aus und schwingt nach.
+- Steuerung: X = Pass auf den Mann (Stick ungefähr Richtung Mitspieler), △ = Pass in den Lauf, ○ = hoher Ball / Flanke (Tastatur: O oder Backspace).
+  Ohne Stick geht jeder Pass in die Blickrichtung. Nach dem Pass bleibt der Passgeber kurz stehen (Passbewegung).
+- Schuss zielen: □ halten bei ankommendem Ball = Spieler bleibt stehen, linker Stick zielt nur noch (alle Schüsse/Würfe außer Heber).
+- Regel (Option, Standard an): in der gegnerischen Hälfte max. 2 Pässe, die 3. Aktion muss ein Abschluss sein.
+- Ausdauer je Angriff: Sprint kostet, Erholung beim Laufen/Stehen; leer = kein Sprint, Abschlüsse bis gut doppelt so ungenau.
+  Beim Sprint legt der Spieler sich den Ball weiter vor (~1 m).
+- Eigene Sounds: Ordner `sounds/` + `sounds.json` (mehrere Stufen je Ereignis, von weich nach hart). Siehe `sounds/README.md`.
