@@ -31,3 +31,12 @@ Neu in v5:
 - Ausdauer je Angriff: Sprint kostet, Erholung beim Laufen/Stehen; leer = kein Sprint, Abschlüsse bis gut doppelt so ungenau.
   Beim Sprint legt der Spieler sich den Ball weiter vor (~1 m).
 - Eigene Sounds: Ordner `sounds/` + `sounds.json` (mehrere Stufen je Ereignis, von weich nach hart). Siehe `sounds/README.md`.
+
+Neu in v6:
+- Tor breiter: 4 m statt 3 m (Höhe bleibt 2 m). Feld größer: 36 × 20 m statt 32 × 18 m; Korb, Zaun und Netz wandern mit.
+- Option „Keeper nur auf der Linie“ (Einstellungen): kein Halbkreis, er geht nur seitlich mit.
+- Ball in der Hand: nur rechte Hand, Ball sitzt an der Hand und schwingt beim Laufen mit. Beim Korbwurf kommt die linke Hand dazu.
+- Handball-Sprungwurf: beim Aufladen mit Stick nach vorn weiterlaufen (max. 3,4 m/s, Schwung vom Anlauf bleibt), beim Loslassen Absprung (42 cm, 0,55 s); der Ball verlässt die Hand 0,14 s nach dem Absprung.
+- Sound: insgesamt −6 dB (100 % = halb so laut wie vorher). Zaun-Datei nur bei Schüssen mit dem Fuß, sonst der eingebaute Zaun-Sound. Tornetz von außen (oben, hinten, seitlich) nur 30 % laut.
+- Option „Kamera: Beide Spieler im Bild“ – zoomt heraus, damit beide Feldspieler (und der freie Ball) zu sehen sind.
+- △-Pass frei: kein Einrasten auf den Mitspieler, kein Zufall – Richtung genau wie der Stick, Länge = Aufladung.

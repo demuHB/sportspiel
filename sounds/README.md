@@ -34,3 +34,8 @@ Hinweis: Eigene Sounds laden nur über die Webseite (GitHub Pages / lokaler Serv
 
 Aufbereitet: Stille am Anfang entfernt, Lautheit angeglichen (ca. −20 LUFS), kurz ausgeblendet, als MP3 128 kbit/s.
 Die Rimshots sind nach Härte des Anschlags sortiert (Rimshot3 = härtester). Originale liegen lokal in `sounds/original/` (nicht im Repo).
+
+## Sonderregeln (Stand v6)
+- Gesamtlautstärke: `MASTER_TRIM = 0.5` in index.html (−6 dB). Die Einstellung „Lautstärke 100 %“ wird damit multipliziert.
+- `fence` (zaun.mp3) klingt nur, wenn der Ball mit dem Fuß gespielt wurde (Direktschuss, Volley, Heber mit dem Fuß, Flachpass, Flanke mit dem Fuß). Sonst kommt der eingebaute Zaun-Sound (`fenceSoft`).
+- `goalNetOut`: Ball trifft das Tornetz von außen (oben, hinten, seitlich). Gleiche Datei wie `goalNet`, aber mit 30 % Lautstärke (`SND_ALIAS`).
