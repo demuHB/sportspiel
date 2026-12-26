@@ -47,3 +47,11 @@ Neu in v7:
 - Neue Standards: Keeper nur auf der Linie, Kamera „beide Spieler im Bild“ (gilt einmalig auch für bisher gespeicherte Einstellungen; danach bleibt deine Wahl).
 - Animation: Schuss mit Ausholen, Durchschwung und Nachschwingen, Oberkörper dreht mit, Arme zur Balance. Wurf mit weit zurückgenommenem Arm und Peitschenbewegung. Ball am Fuß leicht rechts neben dem Körper.
 - Keeper macht Sidesteps (führendes Bein öffnet, hinteres zieht nach) statt zu gleiten.
+
+Neu in v8:
+- Bewegliches Tor vor dem Korb entfernt. Stattdessen ist der Korbwurf schwerer, wenn man ihn im Lauf ansetzt (grüner Bereich bis 55 % kleiner) oder der Verteidiger nah ist (unter 5,5 m, bis 60 % kleiner). Beides wirkt zusammen.
+- Wurfzone (Option, Standard an): Innerhalb des ersten Bogens nach dem Torraum (15 m um den Korb, hellblau) ist kein Schuss mit dem Fuß erlaubt. Wer dort einen Direktschuss/Volley auflädt, fängt den Ball stattdessen. Auch der Mitspieler fängt dort.
+- „Gehalten“ wird nicht mehr eingeblendet.
+- Passgeber bleibt nach dem Pass 0,7 s stehen und läuft danach nie vor den Ball, sondern geht von der Passlinie weg. Die beiden Angreifer bleiben auf gegenüberliegenden Seiten, mindestens 8 m auseinander.
+- Sprint in 5 Segmenten (je 1,5 s): Ist ein Segment leer, 3 s kein Sprint. Nach dem 5. Segment lädt die Leiste 10 s lang komplett – erst dann wieder Sprint. Jeder neue Angriff startet mit voller Leiste.
+- Verteidiger (Option, Standard aus, blau): startet 8 m vor dem Tor und rückt heraus. Stellt den Passweg zu, fängt flache Pässe mit dem Fuß und hohe mit der Hand ab (harte Pässe seltener), blockt Schüsse, tackelt den Ballführer (am Boden oder aus der Hand) – beim Korbwurf mit höchster Priorität. Hat er den Ball, schlägt er ihn nach etwa 1 s weit raus = Ballverlust. Vorher: X = Tackling, um ihn zurückzuholen; den Befreiungsschlag kann man mit L1 fangen.
