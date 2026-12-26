@@ -120,8 +120,8 @@ const AREA_X1=HOOP.x+2.5;
 const WZ_R=15;   // v8: Wurfzone = innerhalb des 15-m-Bogens um den Korb (erster Halbkreis nach dem Torraum): kein Schuss mit dem Fuß
 const GATE_H=3.2,GATE_PERIOD=3.6,PICK_T=.42;   // bewegliches Tor in der Zaunlücke, Aufnehmen
 const JUMP_T=.55,JUMP_H=.42,WURF_FWD=3.4;   // Sprungwurf: Dauer, Höhe; max. Tempo nach vorn beim Aufladen
-const DPASS_TIME=0.75,DPASS_MIN=.3;   // v9: Direktpass-Leiste füllt fast doppelt so schnell wie beim normalen Pass (1,4 s), mindestens 30 % Kraft
-const KORB_FILL_TIME=1.1,CHARGE_TIME=0.68,PASS_TIME=1.4,RED_FROM=0.70,DIVE_T=0.5;   // v7: Schuss-/Wurfleiste füllt schneller (0,68 s statt 0,85), Rot ab 70 % statt 86 %
+const DPASS_TIME=0.55,DPASS_MIN=.3;   // v9: Direktpass-Leiste füllt fast doppelt so schnell wie beim normalen Pass (1,4 s), mindestens 30 % Kraft
+const KORB_FILL_TIME=1.1,CHARGE_TIME=0.68,PASS_TIME=0.85,DIREKT_TIME=0.45,RED_FROM=0.70,DIVE_T=0.5;   // v7: Schuss-/Wurfleiste füllt schneller (0,68 s statt 0,85), Rot ab 70 % statt 86 %
 
 // ================= Einstellungen =================
 const SKEY='sportspiel-settings-v9';   // v9: neuer Schlüssel, damit die 2-Pass-Regel bei allen wieder an ist
@@ -464,14 +464,16 @@ function fadeFar(){   // Kamera hinter dem gegnerischen Zaun/Korb: Zaun, Netz un
 
 // ----- v10: Banden (optional, ca. 0,7 m hoch wie in der Halle) entlang der Seitenlinien und der eigenen Grundlinie.
 // Hinter dem Angriffstor steht schon der Zaun, dort keine Bande. Flache/niedrige Bälle prallen ab (Reflexion mit Dämpfung), höhere gehen darüber ins Aus.
-const BANDE_H=.7,BANDE_OFF=.5,BANDE_D=.12,BANDE_E=.62;   // Höhe, Abstand hinter der Linie, Dicke, Abprall-Faktor (Normalanteil)
+const BANDE_H=.7,BANDE_OFF=0,BANDE_D=.12,BANDE_E=.78;   // v10b: direkt auf der Auslinie; Abprall-Faktor höher (vorher .62)
 const BZ=FZ+BANDE_OFF,BX0=FX0-BANDE_OFF,BX1=FENCE_X;     // Innenkanten
 const bandeGrp=new THREE.Group();scene.add(bandeGrp);
 {const wood=new THREE.MeshStandardMaterial({color:0xe9e4d6,roughness:.7}),top=new THREE.MeshStandardMaterial({color:0x2f6fb5,roughness:.5});
- const seg=(w,d,x,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,BANDE_H,d),wood);m.position.set(x,BANDE_H/2,z);m.castShadow=m.receiveShadow=true;bandeGrp.add(m);
-   const t=new THREE.Mesh(new THREE.BoxGeometry(w+.01,.06,d+.01),top);t.position.set(x,BANDE_H-.03,z);bandeGrp.add(t);};
- for(const s of [-1,1])seg(BX1-BX0+BANDE_D*2,BANDE_D,(BX0+BX1)/2,s*(BZ+BANDE_D/2));
- seg(BANDE_D,2*BZ,BX0-BANDE_D/2,0);}
+ const CAP=.07;   // v10b: blaue Kante sitzt AUF der Wand (vorher gleiche Oberkante = Flackern blau/weiß)
+ const seg=(w,d,x,z,capW)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,BANDE_H-CAP,d),wood);m.position.set(x,(BANDE_H-CAP)/2,z);m.castShadow=m.receiveShadow=true;bandeGrp.add(m);
+   const t=new THREE.Mesh(new THREE.BoxGeometry(capW??w,CAP,d+.02),top);t.position.set(x,BANDE_H-CAP/2,z);bandeGrp.add(t);};
+ for(const s of [-1,1])seg(BX1-BX0+BANDE_D,BANDE_D,(BX0+BX1+BANDE_D*0)/2-BANDE_D/2,s*(BZ+BANDE_D/2));
+ {const m=new THREE.Mesh(new THREE.BoxGeometry(BANDE_D,BANDE_H-CAP,2*BZ),wood);m.position.set(BX0-BANDE_D/2,(BANDE_H-CAP)/2,0);m.castShadow=m.receiveShadow=true;bandeGrp.add(m);
+  const t=new THREE.Mesh(new THREE.BoxGeometry(BANDE_D+.02,CAP,2*BZ-.02),top);t.position.set(BX0-BANDE_D/2,BANDE_H-CAP/2,0);bandeGrp.add(t);}}
 bandeGrp.visible=!!settings.bande;
 function collideBande(prev){
   if(!settings.bande)return;
@@ -1042,7 +1044,7 @@ function humanUpdate(p,dt,play){
     else if(c.kind==='direkt'&&!canDirect(p)){p.charge=null;}
     else if(c.kind==='korb'){korbFill=Math.min(1,c.t/KORB_FILL_TIME);if(!inp.r2){korbShot(p);p.charge=null;}}
     else{
-      c.p=Math.min(1,c.t/(c.kind==='pass'||c.kind==='lob'||c.kind==='run'?PASS_TIME:CHARGE_TIME));
+      c.p=Math.min(1,c.t/(c.kind==='pass'||c.kind==='lob'||c.kind==='run'?PASS_TIME:c.kind==='direkt'?DIREKT_TIME:CHARGE_TIME));   // v10b: Pass und Fußschuss laden schneller
       const btn={wurf:'square',direkt:'square',pass:'cross',run:'tri',lob:'circle'}[c.kind];
       if(!inp[btn]){
         if(c.kind==='wurf')throwAtGoal(p,c.p,inp.mz,inp.l2);
@@ -1171,8 +1173,8 @@ function defGain(hold){
 const DEF_WIND=.26,DEF_TK_T=.42,DEF_TK_CD=3.0,DEF_MISS_STUN=.9;
 // v10: Er greift nur in passenden Momenten an (Annahme, Aufnehmen, Aufladen, Stehen, Korbwurf) oder wenn man ihm frontal in die Arme läuft.
 // Dann kurz ausholen und mit hoher Chance. Sonst hält er Abstand, steht torseitig und stellt den Passweg zu.
-const DEF_MOMENT_PC={korb:.72,aufnehmen:.75,annahme:.62,aufladen:.62,steht:.58,kontakt:.5};
-const DEF_WIND_M=.16,DEF_POKE_R=1.1,DEF_V_STELL=5.1,DEF_GAP=1.35,DEF_KONTAKT_P=.35,DEF_SLOW_T=.35;
+const DEF_MOMENT_PC={korb:.72,aufnehmen:.75,annahme:.62,aufladen:.62,steht:.58,kontakt:.55,dran:.5};   // v10b: 'dran' = er bleibt dicht dran und greift zu
+const DEF_WIND_M=.16,DEF_POKE_R=1.1,DEF_V_STELL=5.4,DEF_GAP=1.35,DEF_KONTAKT_P=.55,DEF_SLOW_T=.35,DEF_DRAN_R=1.5,DEF_DRAN_T=.7;
 function defMoment(o){
   const ch=o.charge,sp=Math.hypot(o.vel.x,o.vel.z);
   if(ch&&ch.kind==='korb')return 'korb';
@@ -1265,7 +1267,10 @@ function defUpdate(dt){
       const front=ov>1?(toD.x*o.vel.x+toD.z*o.vel.z)/(tl*ov):0;
       // v10b: nur EIN Wurf je Annäherung (vorher 20 % pro Frame = praktisch immer)
       if(dB>1.9)D.kRolled=false;
-      if(!D.kRolled&&D.tackleCD<=0&&dB<DEF_POKE_R&&front>.7){D.kRolled=true;if(Math.random()<DEF_KONTAKT_P)defTackle(o,false,'kontakt');}
+      if(!D.kRolled&&D.tackleCD<=0&&dB<DEF_POKE_R&&front>.45){D.kRolled=true;if(Math.random()<DEF_KONTAKT_P)defTackle(o,false,'kontakt');}
+      // v10b: bleibt er eine Weile dicht am Ball (auch neben dem Läufer), greift er zu - so kommt man nicht mehr nur durch Dauerlaufen vorbei
+      D.dranT=dB<DEF_DRAN_R?(D.dranT||0)+dt:Math.max(0,(D.dranT||0)-dt*2);
+      if(D.tackleCD<=0&&D.dranT>DEF_DRAN_T&&dB<1.35){D.dranT=0;defTackle(o,false,'dran');}
     }
   }else if(!game.saved&&ball.kind==='lob'&&!ball.cleared){   // v9: hoher Ball - nur hin, wenn er den Landepunkt rechtzeitig erreichen kann
     const Lp=lobLanding(2.2)||ball.pos;
@@ -1592,10 +1597,10 @@ function directChecks(){
   if(p.armed){
     const lead=game.t-p.armed.t;
     if(inKickReach(p)){
-      const qt=lead<=.25?1:1-clamp((lead-.25)/.35,0,1)*.6;
+      const qt=lead<=.35?1:1-clamp((lead-.35)/.45,0,1)*.6;   // v10b: großzügiger (vorher .25/.35)
       const az=inp.mag>.25?inp.mz:p.armed.aimZ;
       if(p.armed.lob)lobShot(p,p.armed.p,az,'direkt');else shootDirect(p,p.armed.p,az,qt);p.armed=null;
-    }else if(lead>.6){p.armed=null;ball.noPick=p;ball.noPickT=.35;}
+    }else if(lead>.8){p.armed=null;ball.noPick=p;ball.noPickT=.35;}
   }else if(p.charge&&p.charge.kind==='direkt'&&inKickReach(p)){
     shootDirect(p,p.charge.p,inp.mz,.8);p.charge=null;   // gehalten bis der Ball da ist: gute Abnahme
   }
