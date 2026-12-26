@@ -774,7 +774,7 @@ function humanPassPlan(p,type,power,sx,sz,mode,hand,mate){
   else dir=new V3(p.face.x,0,p.face.z).normalize();   // ohne Stick: in Blickrichtung
   if(assist){   // Länge passend, aber die Aufladung zählt weiter etwas mit
     const need=type==='lob'||hand?dt0:dt0+2.2;
-    d=clamp(d,need*(p.directPass?1:.85),need*1.3);   // v9: Direktpass nie zu kurz
+    d=clamp(d,need*(p.directPass?1:.85),need*(type==='lob'||hand?1.06:1.3));   // v9: Direktpass nie zu kurz · v10b: Wurfpass/hoher Ball auf den Mann nie drüber (Leiste ist schneller voll)
   }else if(p.directPass&&(mode==='run'||type==='lob')&&dir.x*toT.x+dir.z*toT.z>Math.cos(deg(45))){   // v9: Direktpass △/○ grob Richtung Mitspieler: kommt mindestens bis zu ihm bzw. in seinen Lauf
     const need=type==='lob'?dt0:dt0+1.5;d=clamp(d,need*.9,need*1.3);
   }
