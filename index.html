@@ -150,7 +150,7 @@ const sfxLast={};
 // Die Stärke (0..1) wählt die Stufe; Ereignisse ohne Stärke nehmen zufällig eine Datei (Varianten).
 // Fehlt die Liste oder eine Datei, bleibt der synthetische Sound (Fallback).
 const SND_STRENGTH={bounce:v=>clamp(v/14,0,1)};
-const sndFiles={},sndBuf={};let sndLoaded=false;
+const sndFiles={},sndBuf={},sndVoices={};let sndLoaded=false;
 async function loadSounds(){
   if(sndLoaded||!actx)return;sndLoaded=true;
   try{const r=await fetch('sounds/sounds.json',{cache:'no-cache'});if(!r.ok)return;const m=await r.json();
@@ -161,10 +161,14 @@ async function loadSounds(){
 function playFile(name,a){
   const bufs=sndBuf[name];if(!bufs||!audioOK())return false;const ok=bufs.filter(Boolean);if(!ok.length)return false;
   let st=a[0];if(SND_STRENGTH[name]&&st!==undefined)st=SND_STRENGTH[name](st);
-  let b;if(typeof st==='number'){const i=clamp(Math.round(clamp(st,0,1)*(bufs.length-1)),0,bufs.length-1);b=bufs[i]||ok[Math.min(ok.length-1,Math.round(clamp(st,0,1)*(ok.length-1)))];}
+  let b;if(typeof st==='number'){   // Stufe nach Stärke, mit etwas Zufall zwischen Nachbarstufen (klingt nicht immer gleich)
+    const i=clamp(Math.round(clamp(st,0,1)*(bufs.length-1)+(Math.random()-.5)*.9),0,bufs.length-1);b=bufs[i]||ok[Math.min(ok.length-1,Math.round(clamp(st,0,1)*(ok.length-1)))];}
   else b=ok[Math.floor(Math.random()*ok.length)];
   const src=actx.createBufferSource();src.buffer=b;src.playbackRate.value=1+(Math.random()-.5)*.06;
-  const g=actx.createGain();g.gain.value=typeof st==='number'?.55+.45*clamp(st,0,1):1;src.connect(g);g.connect(master);src.start();
+  const g=actx.createGain();g.gain.value=typeof st==='number'?.5+.5*clamp(st,0,1):1;src.connect(g);g.connect(master);src.start();
+  // höchstens 3 gleichzeitige Stimmen je Ereignis (z. B. Ring-Geklapper), die älteste wird ausgeblendet
+  const v=sndVoices[name]||(sndVoices[name]=[]);v.push({src,g});src.onended=()=>{const k=v.findIndex(e=>e.src===src);if(k>=0)v.splice(k,1);};
+  if(v.length>3){const old=v.shift();try{old.g.gain.setTargetAtTime(0,actx.currentTime,.03);old.src.stop(actx.currentTime+.15);}catch(e){}}
   return true;
 }
 function sfx(name,...a){const now=performance.now();if(sfxLast[name]&&now-sfxLast[name]<70)return;sfxLast[name]=now;

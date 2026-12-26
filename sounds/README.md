@@ -22,3 +22,15 @@
 
 Bei 3 Dateien: Stärke 0–0,25 → Datei 1, 0,25–0,75 → Datei 2, ab 0,75 → Datei 3. Die Lautstärke skaliert zusätzlich leicht mit.
 Hinweis: Eigene Sounds laden nur über die Webseite (GitHub Pages / lokaler Server), nicht per Doppelklick auf die Datei.
+
+## Eingebaut (Stand v5.1)
+| Ereignis | Datei(en) | Quelle |
+|---|---|---|
+| goalNet | tornetz.mp3 | Fußballnetz Sound.wav |
+| hoopNet | korb_swish.mp3 | Basketball Swish.wav |
+| alu | alu.mp3 | aluminium treffer.mp3 |
+| fence | zaun.mp3 | zaun soundeffekt.wav |
+| rim | ring_2, ring_1, ring_5, ring_4, ring_3 (weich → hart) | Rimshot1–5.wav |
+
+Aufbereitet: Stille am Anfang entfernt, Lautheit angeglichen (ca. −20 LUFS), kurz ausgeblendet, als MP3 128 kbit/s.
+Die Rimshots sind nach Härte des Anschlags sortiert (Rimshot3 = härtester). Originale liegen lokal in `sounds/original/` (nicht im Repo).
