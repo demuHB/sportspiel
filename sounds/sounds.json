@@ -5,13 +5,40 @@
   "throw": [],
   "catch": [],
   "bounce": [],
-  "goalNet": ["netz_1.mp3", "netz_2.mp3", "netz_3.mp3", "netz_4.mp3"],
-  "goalNetHard": ["tornetz.mp3"],
-  "hoopNet": ["korb_swish.mp3"],
-  "alu": ["alu.mp3"],
-  "rim": ["ring_2.mp3", "ring_1.mp3", "ring_5.mp3", "ring_4.mp3", "ring_3.mp3"],
+  "goalNet": [
+    "netz_1.mp3",
+    "netz_2.mp3",
+    "netz_3.mp3",
+    "netz_4.mp3"
+  ],
+  "goalNetHard": [
+    "tornetz.mp3"
+  ],
+  "hoopNet": [
+    "korb_swish.mp3"
+  ],
+  "alu": [
+    "alu.mp3"
+  ],
+  "rim": [
+    "ring_2.mp3",
+    "ring_1.mp3",
+    "ring_5.mp3",
+    "ring_4.mp3",
+    "ring_3.mp3"
+  ],
   "board": [],
-  "fence": ["zaun_1.mp3", "zaun_2.mp3", "zaun_3.mp3", "zaun.mp3"],
-  "fenceThrow": ["zaun_1.mp3", "zaun_2.mp3", "zaun_3.mp3"],
-  "save": []
+  "fence": [
+    "zaun_1.mp3",
+    "zaun_2.mp3",
+    "zaun_3.mp3",
+    "zaun.mp3"
+  ],
+  "fenceThrow": [
+    "zaun_1.mp3",
+    "zaun_2.mp3",
+    "zaun_3.mp3"
+  ],
+  "save": [],
+  "bande": []
 }

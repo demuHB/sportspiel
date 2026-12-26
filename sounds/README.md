@@ -21,6 +21,7 @@
 | fence | Zaun, Ball mit dem Fuß gespielt | Aufprall (24 m/s = 1) |
 | fenceThrow | Zaun, Wurf/Wurfpass | Aufprall (16 m/s = 1) |
 | save | Keeper wehrt ab | – |
+| bande | Ball prallt an die Bande (nur mit Einstellung „Banden“) | Aufprall (16 m/s = 1) |
 
 Bei 3 Dateien: Stärke 0–0,25 → Datei 1, 0,25–0,75 → Datei 2, ab 0,75 → Datei 3. Die Lautstärke skaliert zusätzlich leicht mit.
 Hinweis: Eigene Sounds laden nur über die Webseite (GitHub Pages / lokaler Server), nicht per Doppelklick auf die Datei.
