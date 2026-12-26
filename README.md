@@ -40,3 +40,10 @@ Neu in v6:
 - Sound: insgesamt −6 dB (100 % = halb so laut wie vorher). Zaun-Datei nur bei Schüssen mit dem Fuß, sonst der eingebaute Zaun-Sound. Tornetz von außen (oben, hinten, seitlich) nur 30 % laut.
 - Option „Kamera: Beide Spieler im Bild“ – zoomt heraus, damit beide Feldspieler (und der freie Ball) zu sehen sind.
 - △-Pass frei: kein Einrasten auf den Mitspieler, kein Zufall – Richtung genau wie der Stick, Länge = Aufladung.
+
+Neu in v7:
+- Direktpass: Während der Ball zu dir unterwegs ist, X / △ / ○ halten = nächsten Pass vorbereiten (Kraft + Richtung mit dem Stick). Der Spieler läuft selbst zum Ball und spielt ihn ohne Annahme direkt weiter (auf den Mann / in den Lauf / hoch). Loslassen vor der Ankunft merkt sich den Pass (✓ an der Leiste), noch gehalten = wird beim Ankommen gespielt.
+- Rote Zone bei Schuss und Wurf: Leiste füllt in 0,68 s statt 0,85 s, Rot beginnt bei 70 % statt 86 % (nach ca. 0,48 s statt 0,73 s). Im Roten geht der Ball meist drüber oder seitlich vorbei (am Anfang ~60 %, am Ende ~97 %). Der Mitspieler (KI) zieht nicht ins Rote.
+- Neue Standards: Keeper nur auf der Linie, Kamera „beide Spieler im Bild“ (gilt einmalig auch für bisher gespeicherte Einstellungen; danach bleibt deine Wahl).
+- Animation: Schuss mit Ausholen, Durchschwung und Nachschwingen, Oberkörper dreht mit, Arme zur Balance. Wurf mit weit zurückgenommenem Arm und Peitschenbewegung. Ball am Fuß leicht rechts neben dem Körper.
+- Keeper macht Sidesteps (führendes Bein öffnet, hinteres zieht nach) statt zu gleiten.
