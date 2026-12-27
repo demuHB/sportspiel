@@ -128,7 +128,7 @@ const KORB_FILL_TIME=1.1,CHARGE_TIME=0.68,PASS_TIME=0.85,DIREKT_TIME=0.45,RED_FR
 // ================= Einstellungen =================
 const SKEY='sportspiel-settings-v9';   // v11: Schlüssel bleibt, 'defender' wird beim Laden in 0/1/2 umgerechnet
 //   // v9: neuer Schlüssel, damit die 2-Pass-Regel bei allen wieder an ist
-const DEFAULTS={passRule:true,ctrl:'switch',green:1,keeper:1,keeperLine:true,cam:'both',power:1,speed:1,torraum:true,gate:false,volume:1,footBan:true,defender:0,bande:false};
+const DEFAULTS={passRule:true,ctrl:'switch',green:1,keeper:1,keeperLine:true,cam:'both',power:1,speed:1,torraum:true,gate:false,volume:1,music:.5,footBan:true,defender:0,bande:false};
 let settings=Object.assign({},DEFAULTS);
 try{const cur=localStorage.getItem(SKEY);
   if(cur)Object.assign(settings,JSON.parse(cur));
@@ -153,6 +153,7 @@ const SDEF=[
   {k:'bande',label:'Banden (Halle)',bool:true,fmt:v=>v?'an (flache Bälle prallen ab)':'aus'},
   {k:'defender',label:'Verteidiger',opts:[0,1,2],fmt:v=>v===2?'2':v?'1':'aus'},
   {k:'volume',label:'Lautstärke',min:0,max:1,step:.1,fmt:v=>v<.05?'aus':Math.round(v*100)+' %'},
+  {k:'music',label:'Musik',min:0,max:1,step:.1,fmt:v=>v<.05?'aus':Math.round(v*100)+' %'},
   {k:'_reset',label:'Statistik zurücksetzen',action:true,fmt:()=>'→ / □'},
 ];
 function saveSettings(){localStorage.setItem(SKEY,JSON.stringify(settings));}
@@ -170,7 +171,41 @@ function ensureAudio(){
     }
     if(actx.state==='suspended')actx.resume();
     loadSounds();
+    musicStart();
   }catch(e){}
+}
+
+// ================= Hintergrundmusik (v11b) =================
+// Zwei <audio>-Elemente (gestreamt, nicht komplett dekodiert) über WebAudio; Übergang per Crossfade (gleiche Leistung), damit man keine Naht hört.
+const MUSIC_FILES=['Arcade Sports Loop v1','Arcade Sports Loop v2','Court Break v1','Court Break v2','Cyclical Turnaround v1','Cyclical Turnaround v2'];
+const MUSIC_TRIM=.3,MUSIC_FADE=5,MUSIC_TAIL=1.2;   // 100 % Musik = 30 % Pegel (leise BGM); 5 s Überblendung; die letzten ~1 s der Dateien sind Stille
+let musicBus=null,mDeck=[],mCur=0,mQueue=[],mLast='',mTimer=null,mFading=false;
+function musicVol(){if(musicBus)musicBus.gain.setTargetAtTime(settings.music*settings.volume*MUSIC_TRIM,actx.currentTime,.2);}
+function musicNext(){   // gemischte Reihenfolge, nie zweimal dasselbe Stück (auch nicht v1 direkt nach v2) hintereinander
+  if(!mQueue.length){mQueue=MUSIC_FILES.slice().sort(()=>Math.random()-.5);}
+  const base=n=>n.replace(/ v\d$/,'');let i=mQueue.findIndex(n=>base(n)!==base(mLast));if(i<0)i=0;
+  mLast=mQueue.splice(i,1)[0];return 'music/'+encodeURIComponent(mLast)+'.mp3';}
+function musicCurve(up){const n=64,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1);c[i]=up?Math.sin(x*Math.PI/2):Math.cos(x*Math.PI/2);}return c;}
+function musicLoad(d){d.el.src=musicNext();d.el.preload='auto';d.el.load();d.ready=false;}   // nächstes Stück schon vorladen
+function musicFadeIn(d,T){const t=actx.currentTime;d.g.gain.cancelScheduledValues(t);d.g.gain.setValueAtTime(0,t);d.g.gain.setValueCurveAtTime(musicCurve(true),t,T);}
+function musicFadeOut(d,T){const t=actx.currentTime,v=Math.max(d.g.gain.value,.001);d.g.gain.cancelScheduledValues(t);d.g.gain.setValueAtTime(v,t);d.g.gain.setValueCurveAtTime(musicCurve(false).map(x=>x*v),t,T);
+  const el=d.el;setTimeout(()=>{try{el.pause();}catch(e){}},T*1000+150);}
+function musicTick(){const a=mDeck[mCur];if(!a||mFading)return;const el=a.el,dur=el.duration;
+  if(el.ended||(isFinite(dur)&&dur>0&&el.currentTime>=dur-MUSIC_TAIL-MUSIC_FADE-2.5)){   // nächstes Stück starten; Überblendung erst, wenn es wirklich läuft
+    mFading=true;const b=mDeck[1-mCur];
+    const go=()=>{const rest=isFinite(a.el.duration)?a.el.duration-MUSIC_TAIL-a.el.currentTime:MUSIC_FADE;const T=clamp(rest,1.5,MUSIC_FADE);   // Überblendung muss vor der Stille am Dateiende fertig sein
+      musicFadeOut(a,T);musicFadeIn(b,T);mCur=1-mCur;
+      setTimeout(()=>{mFading=false;musicLoad(a);},MUSIC_FADE*1000+400);};
+    b.el.currentTime=0;const pr=b.el.play();if(pr&&pr.then)pr.then(go,()=>{mFading=false;musicLoad(b);});else go();}
+}
+function musicStart(){
+  if(musicBus||!actx||location.search.includes('test'))return;   // Testmodus: keine Musik
+  try{musicBus=actx.createGain();musicBus.gain.value=0;musicBus.connect(actx.destination);musicVol();
+    for(let i=0;i<2;i++){const el=new Audio();el.preload='auto';el.crossOrigin='anonymous';const src=actx.createMediaElementSource(el);const g=actx.createGain();g.gain.value=0;src.connect(g);g.connect(musicBus);
+      el.addEventListener('error',()=>{const d=mDeck.find(q=>q.el===el);if(d&&!mFading)setTimeout(()=>{musicLoad(d);if(d===mDeck[mCur]){const p2=el.play();if(p2&&p2.catch)p2.catch(()=>{});musicFadeIn(d,2);}},1000);});   /* Datei fehlt/Fehler: nächstes Stück */ mDeck.push({el,g});}
+    musicLoad(mDeck[0]);const d0=mDeck[0];const pr=d0.el.play();if(pr&&pr.catch)pr.catch(()=>{});musicFadeIn(d0,2);musicLoad(mDeck[1]);mTimer=setInterval(musicTick,200);
+    window.__music={deck:()=>mDeck.map((d,i)=>({src:decodeURIComponent(d.el.src.split('/').pop()),t:+d.el.currentTime.toFixed(1),dur:+(d.el.duration||0).toFixed(1),gain:+d.g.gain.value.toFixed(2),paused:d.el.paused,cur:i===mCur})),bus:()=>+musicBus.gain.value.toFixed(3),skip:()=>{const e=mDeck[mCur].el;if(isFinite(e.duration))e.currentTime=e.duration-MUSIC_TAIL-MUSIC_FADE-.5;}};   // Test/Debug
+  }catch(e){musicBus=null;console.warn("music",e);}
 }
 addEventListener('pointerdown',ensureAudio);addEventListener('keydown',ensureAudio);
 const audioOK=()=>actx&&actx.state==='running'&&settings.volume>0.01;
@@ -655,6 +690,7 @@ function handleSettings(){
     else if(d.opts){const i=d.opts.indexOf(settings[d.k]);settings[d.k]=d.opts[(i+dir+d.opts.length)%d.opts.length];if(d.k==='ctrl')newAttack();}
     else settings[d.k]=Math.round(clamp(settings[d.k]+dir*d.step,d.min,d.max)*100)/100;
     if(master)master.gain.value=settings.volume*MASTER_TRIM;
+    musicVol();
     saveSettings();changed=true;
   }
   if(changed)renderSettings();
