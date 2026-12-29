@@ -1,4 +1,60 @@
 {
+ "cyber": [
+  "trikot_heim",
+  "trikot_ausw",
+  "hose_heim",
+  "hose_ausw",
+  "stutzen_heim",
+  "stutzen_ausw"
+ ],
+ "dragons": [
+  "trikot_heim",
+  "trikot_ausw",
+  "hose_heim",
+  "hose_ausw",
+  "stutzen_heim",
+  "stutzen_ausw"
+ ],
+ "galacticos": [
+  "trikot_heim",
+  "trikot_ausw",
+  "hose_heim",
+  "hose_ausw",
+  "stutzen_heim",
+  "stutzen_ausw"
+ ],
+ "vanillas": [
+  "trikot_heim",
+  "trikot_ausw",
+  "hose_heim",
+  "hose_ausw",
+  "stutzen_heim",
+  "stutzen_ausw"
+ ],
+ "vikings": [
+  "trikot_heim",
+  "trikot_ausw",
+  "hose_heim",
+  "hose_ausw",
+  "stutzen_heim",
+  "stutzen_ausw"
+ ],
+ "warriors": [
+  "trikot_heim",
+  "trikot_ausw",
+  "hose_heim",
+  "hose_ausw",
+  "stutzen_heim",
+  "stutzen_ausw"
+ ],
+ "eclipse": [
+  "trikot_heim",
+  "trikot_ausw",
+  "hose_heim",
+  "hose_ausw",
+  "stutzen_heim",
+  "stutzen_ausw"
+ ],
  "metro": [
   "trikot_heim",
   "trikot_ausw",
