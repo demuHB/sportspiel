@@ -90,6 +90,15 @@
   #passdots.own i{opacity:.45}
   #passdots.blink i.used{background:#ff5a5a;box-shadow:0 0 8px #ff5a5a}
   body.inmenu #hud,body.inmenu #sb,body.inmenu #pad,body.inmenu #passdots,body.inmenu #stamina,body.inmenu #help,body.inmenu #dist,body.inmenu #toast,body.inmenu #msg,body.inmenu #tip,body.inmenu #mreq{display:none!important}
+  #tvg{position:fixed;left:22px;bottom:62px;display:flex;align-items:stretch;height:72px;transform:translateX(calc(-100% - 40px));transition:transform .5s cubic-bezier(.2,.9,.25,1);pointer-events:none;font-family:'Segoe UI',system-ui,sans-serif;filter:drop-shadow(0 6px 18px rgba(0,0,0,.55))}
+  #tvg.on{transform:none}
+  #tvg .lg{width:72px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:24px;letter-spacing:1px;border-radius:10px 0 0 10px;border:4px solid;box-sizing:border-box}
+  #tvg .pt{width:78px;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:900;background:#0d1626;color:#fff}
+  #tvg .tx{display:flex;flex-direction:column;min-width:250px;border-radius:0 10px 10px 0;overflow:hidden}
+  #tvg .ty{flex:0 0 28px;display:flex;align-items:center;padding:0 14px;font-size:14px;font-weight:900;letter-spacing:2.5px;text-transform:uppercase}
+  #tvg .pl{flex:1;display:flex;align-items:center;gap:10px;padding:0 14px;background:rgba(10,18,32,.93);color:#fff;font-size:21px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+  #tvg .pl .no{font-size:15px;opacity:.65;font-weight:900}
+  body.inmenu #tvg{display:none}
   #menu{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-family:'Segoe UI',system-ui,sans-serif;background:radial-gradient(ellipse at center,rgba(5,10,20,.25),rgba(5,10,20,.8))}
   body.inmenu #menu{display:flex}
   #menu .box{width:min(760px,94vw);background:rgba(8,16,30,.86);border-radius:18px;padding:22px 26px;box-shadow:0 12px 50px rgba(0,0,0,.6)}
@@ -165,6 +174,7 @@
 <div id="mreq"></div>
 <div id="tip"><div class="tt">ANSTOSS</div><div class="bar"><div class="rd"></div><div class="g"></div><i class="cur"></i><i class="mR"></i><i class="mB"></i></div><div class="ts">X im grünen Bereich drücken – höher im Grün gewinnt</div></div>
 <div id="powerwrap"><div id="pLabel"></div><div id="powerbar"><div id="pRisk"></div><div id="pRed1"></div><div id="pGreen"></div><div id="pFill"></div><div id="pLine"></div></div></div>
+<div id="tvg"><div class="lg" id="tvLg"></div><div class="pt" id="tvPt"></div><div class="tx"><div class="ty" id="tvTy"></div><div class="pl" id="tvPl"></div></div></div>
 <div id="menu"><div class="box" id="menuBox"></div></div>
 <div id="settings" class="panel"></div>
 
@@ -261,13 +271,13 @@ function ensureAudio(){
 const MENU_MUSIC=['3D Velocity v1','Menu 1','Menu 2','Arcade Sports Loop v1','Arcade Sports Loop v2'];   // v23: nur im Hauptmenü (fehlt eine Datei, wird sie übersprungen)
 const MUSIC_FALLBACK=['Court Break v1','Court Break v2','Cyclical Turnaround v1','Cyclical Turnaround v2'];   // Team ohne eigene Songs
 function musicList(){if(typeof menuOpen!=='undefined'&&menuOpen)return MENU_MUSIC;const T=typeof TEAMS!=='undefined'&&TEAMS[homeTeam()];const m=T&&T.L.music;return m&&m.length?m:MUSIC_FALLBACK;}
-let mListKey='';
+let mListKey='',mMenuFirst=false;
 const MUSIC_TRIM=.3,MUSIC_FADE=5,MUSIC_TAIL=1.2;   // 100 % Musik = 30 % Pegel (leise BGM); 5 s Überblendung; die letzten ~1 s der Dateien sind Stille
 let musicBus=null,mDeck=[],mCur=0,mQueue=[],mLast='',mTimer=null,mFading=false;
 function musicVol(){if(musicBus)musicBus.gain.setTargetAtTime(settings.music*settings.volume*MUSIC_TRIM,actx.currentTime,.2);}
 function musicNext(){   // gemischte Reihenfolge, nie zweimal dasselbe Stück (auch nicht v1 direkt nach v2) hintereinander
   const L=musicList(),lk=L.join('|');if(lk!==mListKey){mListKey=lk;mQueue=[];}
-  if(!mQueue.length){mQueue=L.slice().sort(()=>Math.random()-.5);}
+  if(!mQueue.length){mQueue=L.slice().sort(()=>Math.random()-.5);if(L===MENU_MUSIC&&!mMenuFirst){mMenuFirst=true;mQueue=mQueue.filter(n=>n!=='3D Velocity v1');mQueue.unshift('3D Velocity v1');}}   // v24: im Menü zuerst 3D Velocity
   const base=n=>n.replace(/ v\d$/,'');let i=mQueue.findIndex(n=>base(n)!==base(mLast));if(i<0)i=0;
   mLast=mQueue.splice(i,1)[0];return 'music/'+encodeURIComponent(mLast)+'.mp3';}
 function musicCurve(up){const n=64,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1);c[i]=up?Math.sin(x*Math.PI/2):Math.cos(x*Math.PI/2);}return c;}
@@ -2525,25 +2535,34 @@ function soHit(){   // v12: Treffer im Freiwurfschießen
   game.so[game.att]++;celebrate(ball.shooter);const S=game.so;
   endAttack('TREFFER',`${TEAMS[game.att].name} · Freiwürfe ${TEAMS.R.short} ${S.R} : ${S.B} ${TEAMS.B.short}`,game.att==='R'?'#7CFFB2':tcol('B'),2.2);return true;
 }
+let tvTimer=0;
+function tvShow(team,pts,label,p){   // v24: Torerfolg als TV-Einblendung links unten (Logo-Platzhalter, Art, Punkte, Schütze mit Nummer)
+  const T=TEAMS[team],el=$('tvg'),lg=$('tvLg'),c=T.c,ac=T.stripe||T.acc;if(!el)return;
+  lg.textContent=T.short.slice(0,2);lg.style.background=hex(c);lg.style.borderColor=hex(ac);lg.style.color=lum(c)>.55?'#15171c':'#fff';
+  $('tvPt').textContent='+'+pts;$('tvPt').style.color=tcol(team);
+  const ty=$('tvTy');ty.textContent=label;ty.style.background=hex(lum(c)<.1?ac:c);ty.style.color=lum(lum(c)<.1?ac:c)>.55?'#15171c':'#fff';
+  $('tvPl').innerHTML=p?`<span class="no">#${p.num??''}</span><span>${p.pname||''}</span>`:`<span>${T.name}</span>`;
+  el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(tvTimer);tvTimer=setTimeout(()=>el.classList.remove('on'),3800);}
 function scoreGoal(){
   const type=ball.shotType;
   // Netz-Sound kommt beim Einschlag ins Netz
   if(!type){endAttack('Kein Tor','','#cccccc',1.6,true);return;}
   const pre=blueAtt()?TEAMS.B.short+': ':'',col=blueAtt()?tcol('B'):'#7CFFB2';
   let pts=1,label='TOR – Wurf';
-  if(game.freiwurf){if(soHit())return;addPts(FW_PTS_TOR);celebrate(ball.shooter);endAttack('+'+FW_PTS_TOR,pre+'FREIWURF – Tor'+who(ball.shooter),col,2.4);return;}   // v16: Freiwurf ins Tor = 1 Punkt, in den Korb = 2
-  if(type==='direkt'){pts=ball.inWZ?1:2;label=(ball.wasVolley?'VOLLEY-TOR!':'DIREKTSCHUSS-TOR!')+(ball.inWZ?' (Halbkreis)':'');}   // v10: im ersten Halbkreis zählt der Schuss mit dem Fuß nur 1 Punkt
-  else if(type==='korb')label='TOR – verunglückter Korbwurf';
+  if(game.freiwurf){if(soHit())return;tvShow(game.att,FW_PTS_TOR,'Freiwurf · Tor',ball.shooter);addPts(FW_PTS_TOR);celebrate(ball.shooter);endAttack(null,'','',2.4);return;}   // v16: Freiwurf ins Tor = 1 Punkt, in den Korb = 2
+  if(type==='direkt'){pts=ball.inWZ?1:2;label=(ball.wasVolley?'Volley-Tor':'Direktschuss-Tor')+(ball.inWZ?' · Halbkreis':'');}   // v10: im ersten Halbkreis zählt der Schuss mit dem Fuß nur 1 Punkt
+  else if(type==='korb')label='Tor · verunglückter Korbwurf';
+  else label='Tor · Wurf';
   if(!blueAtt()&&(type==='wurf'||type==='direkt'))stats[type].t++;
-  addPts(pts);celebrate(ball.shooter);
-  endAttack('+'+pts,pre+label+who(ball.shooter),col,2.4);
+  tvShow(game.att,pts,label,ball.shooter);addPts(pts);celebrate(ball.shooter);
+  endAttack(null,'','',2.4);
 }
 function scoreHoop(){
   const pre=blueAtt()?TEAMS.B.short+': ':'';
-  if(game.freiwurf){if(soHit())return;addPts(FW_PTS);celebrate(ball.shooter);endAttack('+'+FW_PTS,pre+'FREIWURF – Korb'+who(ball.shooter),blueAtt()?tcol('B'):'#FFB347',2.6);return;}   // v12: Freiwurf zählt 2 Punkte (Tor oder Korb)
+  if(game.freiwurf){if(soHit())return;tvShow(game.att,FW_PTS,'Freiwurf · Korb',ball.shooter);addPts(FW_PTS);celebrate(ball.shooter);endAttack(null,'','',2.6);return;}   // v12: Freiwurf zählt 2 Punkte (Tor oder Korb)
   if(ball.shotType==='korb'&&!blueAtt())stats.korb.t++;
-  addPts(3);celebrate(ball.shooter);
-  endAttack('+3',pre+'KORB!'+who(ball.shooter),blueAtt()?tcol('B'):'#FFB347',2.6);
+  tvShow(game.att,3,'Korb',ball.shooter);addPts(3);celebrate(ball.shooter);
+  endAttack(null,'','',2.6);
 }
 function checkEnd(dt){
   if(game.state==='over'){game.overT-=dt;if(game.overT<=0)afterOver();return;}
@@ -2551,7 +2570,7 @@ function checkEnd(dt){
   if(game.state==='stop'){stopUpdate(dt);return;}   // v16: Aus - Torwart holt den Ball / Einwurf wird vorbereitet (Uhr steht)
   if(game.state==='tipoff'){tipUpdate(dt);return;}  // v16: Anstoß-Minispiel
   {const t=possTeam();if(t&&t!=='free')game.lastTouch=t;}
-  if(game.einwurf&&ball.owner!==game.ewP)game.einwurf=false;
+  if(game.einwurf&&ball.owner!==game.ewP){game.einwurf=false;game.corner=false;}   // v24: Ecke ist drin - alle dürfen aus ihren Zonen
   if(isMatch()){
     if(ball.owner&&ball.owner.isDef){swapTeams();return;}   // v12: Ballgewinn der Verteidiger = Ballbesitzwechsel, die anderen greifen an
     if(game.buzz){game.buzzT+=dt;if(ball.kind!=='shot'||ball.owner||keeper.hold||keeper2.hold||game.saved||game.buzzT>4){endPeriod();return;}}   // v19: Buzzerbeater - Wurf in der Luft entscheidet sich noch (Tor zählt, sonst Pfiff)
@@ -2599,7 +2618,7 @@ function newAttack(){
   Object.assign(game,{state:'play',t:0,saved:false,savedT:0,passes:0,freiwurf:false,defPossT:0,zeitA:0,zeitD:0,kick:false,oppFreiwurf:false});
   ctrl=0;mateRequest=null;mreqKind=null;
   P[0].pos.set(-3,0,-2);P[1].pos.set(1.5,0,4.5);
-  {const ko=isMatch()&&game.phase==='play'&&!!game.koNext;game.koNext=false;Object.assign(game,{ko,einwurf:false,ewP:null,stop:null,tip:null,abst:false});$('tip').style.display='none';
+  {const ko=isMatch()&&game.phase==='play'&&!!game.koNext;game.koNext=false;Object.assign(game,{ko,einwurf:false,corner:false,ewP:null,stop:null,tip:null,abst:false});$('tip').style.display='none';
    if(ko){P[0].pos.set(-13,0,-2.5);P[1].pos.set(-10,0,4.5);if(redAtt()&&koHints++<2)toast('Anstoß: erst ein Pass in der eigenen Hälfte','#ffffff',1.6);}   // v16: tief in der eigenen Hälfte
    for(const p of P)p.koSpot=p.pos.clone();}
   for(const p of P){p.vel.set(0,0,0);p.face.set(1,0,0);Object.assign(p,{holdT:0,charge:null,armed:null,catchBuf:0,spot:null,spotT:0,plan:null,aiCharge:null,receivePlan:null,celebT:0,kickT:0,throwT:0,korbT:0,catchT:0,pickT:0,decideAt:.6,stam:1,tired:false,sprintLock:0,refill:false,tackleT:0,grabT:0,tackleCD:0,passLockT:0,jumpT:0,jumpH:0,pendingThrow:null,dpass:null});}
@@ -2641,7 +2660,7 @@ const LEAGUE={
     pl:[{n:'Silvinho',num:9,hc:0x111111,volley:true},{n:'Fernandez',num:11,hc:0x3a2a1c,korb:true},{n:'Praat',num:1,hc:0x2a1a10}]},
   warriors:{name:'Warriors',short:'WARRIORS',shirt:0x8e1b24,stripe:0x1f2f6e,acc:0xffffff,shorts:0x1f2f6e,sock:0x1f2f6e,alt:0xe9e4d6,altAcc:0x8e1b24,gk:0x35b86a,field:0x5a1a1e,area:0x4e1619,line:0x3355c0,
     fans:[0x8e1b24,0x1f2f6e,0xa82430,0x2a3f8a],str:{block:.85,all:.55},
-    music:[],
+    music:['Warriors v1','Warriors v2'],
     pl:[{n:'McBeady',num:5,hs:'bald',hc:0x6b4a2b,skin:0xe8c4a2},{n:'Piper',num:11,hc:0x111111,skin:0x8d5a3b},{n:'Michaels',num:1,hc:0x3a2a1c}]},
   cyber:{name:'Cyber City',short:'CYBER CITY',shirt:0xf2d22e,acc:0x6fd6ff,shorts:0x16324a,alt:0x6fd6ff,altAcc:0xf2d22e,gk:0xff5fa2,field:0x2a6fb8,area:0x245fa0,line:0xffe14a,led:true,
     fans:[0xf2d22e,0xf2d22e,0x6fd6ff,0x9fe4ff,0x16324a],str:{speed:.9,all:.6},
@@ -2768,13 +2787,22 @@ function stopUpdate(dt){
 function abstPlace(){   // v17: Abstoß - beide Mannschaften in ihrer Hälfte, bis der Torwart abgeworfen hat
   game.abst=true;for(const p of P){if(p.pos.x>-2){p.pos.x=-2-Math.random()*2;p.vel.set(0,0,0);}p.spot=null;p.spotT=0;}
   for(const X of DEFS){if(X.pos.x<2){X.pos.x=2+Math.random()*2;X.vel.set(0,0,0);}}}
+const CORNER_Z1=15,CORNER_Z2=20;   // v24: Ecke - Zone 1 = Torraum bis 15-m-Bogen (Verteidiger), Zone 2 = 15- bis 20-m-Bogen (Angreifer ohne Ball)
+function zoneClamp(f,r0,r1){const dx=f.pos.x-HOOP.x,dz=f.pos.z-HOOP.z,d=Math.hypot(dx,dz)||1,r=clamp(d,r0,r1);
+  if(r!==d){f.pos.x=HOOP.x+dx*r/d;f.pos.z=HOOP.z+dz*r/d;const vr=(f.vel.x*dx+f.vel.z*dz)/d;if((d<r0&&vr<0)||(d>r1&&vr>0)){f.vel.x-=vr*dx/d;f.vel.z-=vr*dz/d;}}
+  keepOut(f.pos,.5);f.pos.x=Math.min(f.pos.x,GOAL_X-.3);f.pos.z=clamp(f.pos.z,-FZ+.4,FZ-.4);}
+function cornerZones(){if(!game.corner||!game.einwurf||!ball.owner)return;const T=game.ewP;
+  for(const p of P)if(p!==T)zoneClamp(p,CORNER_Z1+1.5,CORNER_Z2-.5);   // klar in Zone 2, nicht auf der Linie
+  for(const X of actDefs())zoneClamp(X,0,CORNER_Z1-1.2);}   // klar in Zone 1
 function setupEinwurf(S){   // v16: Einwurf an der Stelle, wo der Ball raus ist - für das Team, das ihn nicht zuletzt berührt hat
   game.state='play';game.stop=null;let x=S.x;
   if(S.team!==game.att){swapTeams();x=-x;}else for(const f of [...P,...DEFS])resetFig(f);
   const sz=(Math.sign(S.z)||1)*(FZ-.35),sx=S.corner?GOAL_X-.6:clamp(x,FX0+2,GOAL_X-6),spot=new V3(sx,0,sz);   // v17: Ecke = Einwurf von der Eckfahne
   const T=distH(P[0].pos,spot)<=distH(P[1].pos,spot)?P[0]:P[1],M=other(T);
   T.pos.copy(spot);T.vel.set(0,0,0);T.face.set(0,0,-Math.sign(sz));
-  if(S.corner){if(distH(M.pos,spot)<5||M.pos.x<GOAL_X-14){M.pos.set(GOAL_X-8.5,0,-sz*.15);M.vel.set(0,0,0);}M.spot=null;M.spotT=0;}
+  game.corner=!!S.corner;
+  if(S.corner){M.pos.set(GOAL_X-9.5,0,-sz*.2);M.vel.set(0,0,0);M.spot=null;M.spotT=0;   // v24: Mitspieler in Zone 2 (15-20-m-Bogen), eine Zone hinter den Verteidigern
+    const A=actDefs();if(A[0]){A[0].pos.set(GOAL_X-2.2,0,sz*.6);A[0].vel.set(0,0,0);}if(A[1]){A[1].pos.set(GOAL_X-4.2,0,-sz*.35);A[1].vel.set(0,0,0);}}   // Verteidiger in Zone 1 (vor dem Torraum, innerhalb 15 m)
   else if(distH(M.pos,spot)<6){M.pos.set(clamp(sx+5,FX0+2,GOAL_X-6),0,sz*.3);M.vel.set(0,0,0);}
   for(const X of DEFS){const d=distH(X.pos,spot);if(d<EW_DIST+.5){const v=new V3(X.pos.x-sx,0,X.pos.z-sz);if(v.lengthSq()<.01)v.set(1,0,-Math.sign(sz));v.normalize();X.pos.set(sx+v.x*(EW_DIST+.5),0,sz+v.z*(EW_DIST+.5));keepOut(X.pos,.6);}}
   Object.assign(ball,{kind:'loose',fromPass:false,passFrom:null,shotType:null,target:null,inGoal:false,inHoop:false,fenceOut:false,cleared:false,noPick:null,noPickT:0});ball.vel.set(0,0,0);
@@ -3217,6 +3245,7 @@ function update(dt){
   ownTick(dt);
   for(const p of P){if(isHuman(p))humanUpdate(p,dt,play);else aiUpdate(p,dt,play);}
   defUpdate(dt);
+  cornerZones();
   updatePickup(dt);
   for(const p of P)pendingThrowUpdate(p,dt);
   keeperUpdate(dt);keeper2Update(dt);
@@ -3346,17 +3375,20 @@ const hex=c=>'#'+(c>>>0&0xffffff).toString(16).padStart(6,'0');
 const shade=(c,f)=>{const r=Math.min(255,Math.round((c>>16&255)*f)),g=Math.min(255,Math.round((c>>8&255)*f)),b=Math.min(255,Math.round((c&255)*f));return r<<16|g<<8|b;};
 function tcol(t){const T=TEAMS[t];if(!T)return '#fff';const c=lum(T.c)<.12?T.acc:T.c;return hex(lum(c)<.25?shade(c,1.9):c);}   // gut lesbare Textfarbe je Team (dunkle Trikots: Akzentfarbe)
 let ledOn=false,ledT=0;const LED=[];
-function mkLed(mesh,w,h){const P=2,nx=Math.round(w/P),nz=Math.round(h/P),S=16,c=document.createElement('canvas');c.width=nx*S;c.height=nz*S;
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.magFilter=THREE.LinearFilter;return {mesh,c,x:c.getContext('2d'),t,nx,nz,S,x0:mesh.position.x-w/2};}
-function ledDraw(L,time){const {x,nx,nz,S}=L;x.fillStyle='#02060c';x.fillRect(0,0,nx*S,nz*S);
-  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const wx=L.x0+(i+.5)*2,wz=(j+.5)*2-FZ;
-    const k=.5+.5*Math.sin(time*.33+wx*.07+wz*.05);   // langsamer, fließender Wechsel hellblau <-> dunkelblau (Periode ~19 s)
-    const r=Math.round(lerp(12,95,k)),g=Math.round(lerp(42,200,k)),b=Math.round(lerp(110,255,k));
-    x.fillStyle=`rgb(${r},${g},${b})`;x.fillRect(i*S+1,j*S+1,S-2,S-2);
-    x.fillStyle=`rgba(255,255,255,${.05+.06*k})`;x.fillRect(i*S+1,j*S+1,S-2,3);}   // Glanzkante: jede Tafel klar erkennbar
+function mkLed(mesh,w,h){const P=2,nx=Math.round(w/P),nz=Math.round(h/P),S=32,c=document.createElement('canvas');c.width=nx*S;c.height=nz*S;
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=8;
+  const jit=[];for(let i=0;i<nx*nz;i++)jit.push(1+(Math.random()-.5)*.07);   // jede Tafel minimal anders hell - wie echte LED-Module
+  return {mesh,c,x:c.getContext('2d'),t,nx,nz,S,jit,x0:mesh.position.x-w/2};}
+const LED_PERIOD=14,LED_LO=[14,40,100],LED_HI=[46,116,184];   // v24: ganzes Feld wechselt fließend dunkelblau <-> hellblau (14 s), Hellblau gedämpft
+function ledK(time,wx){return .5-.5*Math.cos(2*Math.PI*time/LED_PERIOD+wx*.035);}   // fast gleichmäßig übers Feld, nur leichter Verlauf in Längsrichtung
+function ledDraw(L,time){const {x,nx,nz,S,jit}=L;
+  for(let i=0;i<nx;i++){const k=ledK(time,L.x0+(i+.5)*2),c=[0,1,2].map(q=>lerp(LED_LO[q],LED_HI[q],k));
+    for(let j=0;j<nz;j++){const f=jit[i*nz+j],r=Math.round(c[0]*f),g=Math.round(c[1]*f),b=Math.round(c[2]*f);
+      x.fillStyle=`rgb(${Math.round(r*.86)},${Math.round(g*.86)},${Math.round(b*.86)})`;x.fillRect(i*S,j*S,S,S);   // Fuge: 1 px, nur leicht dunkler als die Tafel
+      x.fillStyle=`rgb(${r},${g},${b})`;x.fillRect(i*S+1,j*S+1,S-1,S-1);}}
   L.t.needsUpdate=true;}
 function setLed(on){if(on&&!LED.length){LED.push(mkLed(fieldMain,GOAL_X-FX0,2*FZ),mkLed(fieldA1,AREA_X1-GOAL_X,2*FZ),mkLed(fieldA2,AREA_X1-GOAL_X,2*FZ));}
-  ledOn=on;for(const L of LED){const m=L.mesh.material;if(on){m.map=null;m.emissiveMap=L.t;m.emissive.setHex(0xffffff);m.emissiveIntensity=.85;m.color.setHex(0x111418);ledDraw(L,ledT);}else{m.emissiveMap=null;m.emissive.setHex(0);}m.needsUpdate=true;}}
+  ledOn=on;for(const L of LED){const m=L.mesh.material;if(on){m.map=null;m.emissiveMap=L.t;m.emissive.setHex(0xffffff);m.emissiveIntensity=.8;m.color.setHex(0x0a0d12);ledDraw(L,ledT);}else{m.emissiveMap=null;m.emissive.setHex(0);}m.needsUpdate=true;}}
 function recolorFans(){const U=stadium.userData.crowd,C=window.__crowd;if(!U||!C)return;const {IB,IA,IC}=U,col=new THREE.Color();
   const home=homeTeam(),away=home==='R'?'B':'R',FH=TEAMS[home].L.fans,FA=TEAMS[away].L.fans,pick=a=>a[Math.floor(Math.random()*a.length)];
   const neutral=[0x222831,0x3b4a5c,0x8a8f98,0xe0e0e0,0x4a4038,0x23324a],skins=[0xc99a78,0xe8c4a2,0x8d5a3b,0xdcb08a,0x6e4630,0xf0d0b4],hair=[0x2a1a10,0x5a3a20,0x111111,0xc8a060,0x8a5a30];
@@ -3412,7 +3444,7 @@ let menuCamT=0;
 function fxUpdate(dt){ledT+=dt;
   if(ledOn){if((ledT*20|0)!==(fxUpdate.k|0)){fxUpdate.k=ledT*20|0;for(const L of LED)ledDraw(L,ledT);}}   // 20 Bilder/s reichen für den langsamen Wechsel
   if(menuOpen){menuCamT+=dt;const a=menuCamT*.06;camera.position.set(Math.cos(a)*30,13+2*Math.sin(menuCamT*.1),Math.sin(a)*22);camera.lookAt(0,0,0);updateStadium(dt);}}
-window.__sp={applyTeams,LEAGUE,openMenu,menuStart,get menuOpen(){return menuOpen;},setLed,recolorFans,shootDirect,keeperSave,startTipoff,startStop,setupEinwurf,get koHints(){return koHints;},aimAdj,setAimHold:v=>{aimHold=v;},throwAtGoal,bandeKeyGet:()=>bandeKey,bandeWood,zeitStrips,possTeam,aggr,mateReq,aiFinishNow,get ownT(){return ownT;},get mateRequest(){return mateRequest;},HOOP,kc,stealStart,flashAt,updateScoreboard,tkMode,pokeCheck,get camD(){return camD;},setAuto:b=>{autoRed=!!b;},startMatch,swapTeams,keeperTurnover,keeper2,isMatch,redAtt,worldFlip,humanFig,world,get TEAMS(){return TEAMS;},aiFinishChoice,k2Throw,bankPass,setStick:(x,z)=>{stickOv=x===null?null:{x,z};},D,D2,DEFS,defCount,keeperDistribute,startFreiwurf,setCtrl,defTackle,attTackle,defClear,korbMod,korbZones,WZ_R,footBanned,STAM_SEG,snd:()=>({files:sndFiles,loaded:Object.fromEntries(Object.entries(sndBuf).map(([k,v])=>[k,v.map(b=>b?+b.duration.toFixed(2):null)])),pick:(n,s)=>{const bufs=sndBuf[n];return bufs.indexOf(bufs[clamp(Math.round(s*(bufs.length-1)),0,bufs.length-1)])}}),ball,P,keeper,game,gate,stats,settings,keys,update,newAttack,keeperCovers,render:()=>renderer.render(scene,camera),camera,
+window.__sp={setLedTime:t=>{ledT=t;for(const L of LED)ledDraw(L,t);},tvShow,cornerZones,get ledK(){return ledK;},applyTeams,LEAGUE,openMenu,menuStart,get menuOpen(){return menuOpen;},setLed,recolorFans,shootDirect,keeperSave,startTipoff,startStop,setupEinwurf,get koHints(){return koHints;},aimAdj,setAimHold:v=>{aimHold=v;},throwAtGoal,bandeKeyGet:()=>bandeKey,bandeWood,zeitStrips,possTeam,aggr,mateReq,aiFinishNow,get ownT(){return ownT;},get mateRequest(){return mateRequest;},HOOP,kc,stealStart,flashAt,updateScoreboard,tkMode,pokeCheck,get camD(){return camD;},setAuto:b=>{autoRed=!!b;},startMatch,swapTeams,keeperTurnover,keeper2,isMatch,redAtt,worldFlip,humanFig,world,get TEAMS(){return TEAMS;},aiFinishChoice,k2Throw,bankPass,setStick:(x,z)=>{stickOv=x===null?null:{x,z};},D,D2,DEFS,defCount,keeperDistribute,startFreiwurf,setCtrl,defTackle,attTackle,defClear,korbMod,korbZones,WZ_R,footBanned,STAM_SEG,snd:()=>({files:sndFiles,loaded:Object.fromEntries(Object.entries(sndBuf).map(([k,v])=>[k,v.map(b=>b?+b.duration.toFixed(2):null)])),pick:(n,s)=>{const bufs=sndBuf[n];return bufs.indexOf(bufs[clamp(Math.round(s*(bufs.length-1)),0,bufs.length-1)])}}),ball,P,keeper,game,gate,stats,settings,keys,update,newAttack,keeperCovers,render:()=>renderer.render(scene,camera),camera,
   get points(){return points;},get ctrl(){return ctrl;},get korbFill(){return korbFill;},nets,keeperHome,humanPassPlan,shootDirect,releaseThrow,RED_FROM,CHARGE_TIME,MASTER_TRIM,get master(){return master;}};
 tkMode();
 applyTeams();
