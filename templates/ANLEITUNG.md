@@ -27,15 +27,13 @@ kits/<team>/stutzen_heim.png   kits/<team>/stutzen_ausw.png
 ```
 Als `<team>` stehen zur Wahl: metro, eclipse, vanillas, vikings, galacticos, warriors, cyber, dragons.
 
-Danach in `kits/kits.json` eintragen, welche Dateien es gibt:
-```json
-{ "metro": ["trikot_heim","hose_heim","stutzen_heim","trikot_ausw"] }
-```
-Für jedes fehlende Teil nimmt das Spiel weiter die bisherigen Farben.
+**`kits/kits.json` musst du nicht anfassen.** Das erledige ich vor jedem Hochladen automatisch (Skript `tests/mk_kits_json.py`).
+Dabei werden auch kleine Abweichungen korrigiert: Ein Ordner „Metro United“ wird zu `metro`, `Shirt-Home.jpg` zu `trikot_heim.png`, und andere Größen werden auf 1024 × 1024 gebracht.
+Fehlt ein Teil, nimmt das Spiel dafür weiter die bisherigen Farben.
 
 ### Kombinieren
-Im Hauptmenü gibt es die Zeile **„Trikot / Hose / Stutzen“**. Dort wählst du mit ◀ ▶ für dein Team jede Kombination, z. B. *Heim / Ausw. / Heim*.
-Sind die Farben einem Gegner zu ähnlich, wechselt der Gast automatisch auf das Auswärtstrikot.
+Nach der Teamwahl im Hauptmenü auf **„WEITER ▶ Trikots“**. Dort siehst du beide Teams mit Figur und wählst für **Trikot, Hose und Stutzen** jeweils *Heim* oder *Ausw.*
+Sind sich die Trikots zu ähnlich, erscheint ein Hinweis.
 
 Ein fertiges Beispiel liegt in `templates/beispiel/metro/`.
 

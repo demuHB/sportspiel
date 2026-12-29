@@ -1,1 +1,10 @@
-{}
+{
+ "metro": [
+  "trikot_heim",
+  "trikot_ausw",
+  "hose_heim",
+  "hose_ausw",
+  "stutzen_heim",
+  "stutzen_ausw"
+ ]
+}
