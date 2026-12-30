@@ -1,5 +1,5 @@
 {
-  "_info": "Je Ereignis eine Liste von Dateien aus diesem Ordner, sortiert von leise/weich nach laut/hart. Leere Liste = eingebauter Sound. Ereignisse ohne Stärke (pass, throw, catch, save, hoopNet) nehmen zufällig eine Datei. v9: goalNet = weiche Netz-Treffer (< 15 m/s), goalNetHard = harte Schüsse/Würfe; fence = Fußschüsse an den Zaun, fenceThrow = Würfe/Pässe an den Zaun.",
+  "_info": "Je Ereignis eine Liste von Dateien aus diesem Ordner, sortiert von leise/weich nach laut/hart. Leere Liste = eingebauter Sound. Ereignisse ohne Stärke (pass, throw, catch, save, hoopNet) nehmen zufällig eine Datei. v9: goalNet = weiche Netz-Treffer (< 15 m/s), goalNetHard = harte Schüsse/Würfe; fence = Fußschüsse an den Zaun, fenceThrow = Würfe/Pässe an den Zaun. v36: fansHeim = Jubel der Heimfans bei Toren (laut), fansGast = Jubel der Gästefans (leiser), fansPfiff = Pfiffe bei Zeitspiel des Gastes, crowdLoop = Grundrauschen der Fans als Dauerschleife (eine Datei, wird je nach Druck des Heimteams lauter). Leer = eingebauter Platzhalter.",
   "kick": [],
   "pass": [],
   "throw": [],
@@ -40,5 +40,9 @@
     "zaun_3.mp3"
   ],
   "save": [],
-  "bande": []
+  "bande": [],
+  "fansHeim": [],
+  "fansGast": [],
+  "fansPfiff": [],
+  "crowdLoop": []
 }
