@@ -2664,7 +2664,7 @@ function keeperUpdate(dt){
   if(soOn()){Object.assign(K,{mode:'ready',track:false,hold:false,decided:true,spec:0,manSide:0,x:KEEPER_X});K.vel.set(0,0,0);K.pos.set(KEEPER_X,0,0);K.geo={z:0,y:0,ang:0};return;}   // v22: Freiwurfschießen - Torwart steht nicht im Tor (Figur steht bei den Mitspielern, s. poseKeeper)
   // v21: du verteidigst - Steuerkreuz ←/→ (Pfeiltasten): dein Torwart spekuliert kurz auf eine Ecke, danach geht er von selbst zurück
   if(K.manT>0)K.manT-=dt;if(K.manT<=0)K.manSide=0;
-  if(isMatch()&&!redAtt()&&!autoRed&&game.state==='play'&&!K.hold&&(pressed('left')||pressed('right'))){const sd=pressed('right')?1:-1;prev.left=prev.right=true;if(K.manSide!==sd)K.manAt=game.t;K.manSide=sd;K.manT=KEEP_MAN_T;}
+  if(isMatch()&&!redAtt()&&!autoRed&&game.state==='play'&&!K.hold&&(pressed('left')||pressed('right'))){const sd=(pressed('right')?1:-1)*(worldFlip()?-1:1);prev.left=prev.right=true;if(K.manSide!==sd)K.manAt=game.t;K.manSide=sd;K.manT=KEEP_MAN_T;}   // v41b: gedrehte Welt - ←/→ wie im Bild
   const shotLive=!ball.owner&&ball.kind==='shot'&&ball.shotType!=='korb'&&ball.vel.x>.5&&!game.saved&&!ball.inGoal&&ball.pos.x<K.x;
   const korbLive=!ball.owner&&ball.kind==='shot'&&ball.shotType==='korb'&&!game.saved&&!ball.inHoop;
   if(shotLive&&k>.05&&!K.decided&&game.t-ball.shotTime>=K.react){
@@ -2913,6 +2913,7 @@ function updateBall(dt){
     }
   }
   if(ball.kind==='pass'&&Math.hypot(ball.vel.x,ball.vel.z)<.7){ball.kind='loose';ball.target=null;}
+  if(!ball.owner&&ball.fromPass&&ball.kind==='loose'&&ball.pos.y<.5&&Math.hypot(ball.vel.x,ball.vel.z)<1.5&&game.t-ball.passTime>.8){ball.fromPass=false;ball.passFrom=null;ball.target=null;ball.freePass=false;}   // v41b: liegengebliebener Pass ist ein freier Ball - Gegner (und du) dürfen sofort wieder zugreifen
   // v16: Absicherung - ein Schuss, der nicht (mehr) aufs Tor geht (abgeprallt, langsam, rollt zurück), ist ein freier Ball
   if(ball.kind==='shot'&&!ball.inGoal&&!ball.inHoop&&game.t-ball.shotTime>.25){const vh=Math.hypot(ball.vel.x,ball.vel.z);
     if((vh<6&&ball.pos.y<1)||ball.vel.x<-.5||game.t-ball.shotTime>2.5){ball.kind='loose';ball.fromPass=false;ball.target=null;}}
