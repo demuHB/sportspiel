@@ -37,9 +37,18 @@ Sind sich die Trikots zu ähnlich, erscheint ein Hinweis.
 
 Ein fertiges Beispiel liegt in `templates/beispiel/metro/`.
 
-## Banden (1400 × 100 px, PNG)
+## Banden (1200 × 100 px, PNG)
 
-`bande_vorlage.png` entspricht einem Bandenstück von 12 m Länge. Gut lesbar wird es, wenn Logo oder Text 3× nebeneinander stehen, wie in der Vorlage.
+Ein Bild = ein Bandenstück (ca. 10 m). Es besteht aus **3 Feldern zu je 400 × 100 px (4 : 1)**, das ganze Bild hat also 12 : 1.
+
+| | x von – bis | Breite |
+|---|---|---|
+| Feld 1 | 0 – 399 | 400 px |
+| Feld 2 | 400 – 799 | 400 px |
+| Feld 3 | 800 – 1199 | 400 px |
+
+Sicherer Bereich je Feld: 8 px Rand frei lassen (384 × 84 px, Rahmen in `bande_vorlage.png`).
+Schärfer geht es mit 2400 × 200 px (3 × 800 × 200) – gleiches Verhältnis, wird genauso angezeigt.
 
 Ablegen unter `ads/`, dann in `ads/ads.json` auflisten:
 ```json
