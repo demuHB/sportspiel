@@ -164,6 +164,15 @@
   #menu .ko.on{opacity:1;border-color:#7cffb2;background:rgba(124,255,178,.1)}
   #menu .kwarn{color:#ffc857;font-size:13px;text-align:center;margin:4px 0}
   #menu .hint{opacity:.55;font-size:12px;text-align:center;margin-top:12px}
+  #menu .start{display:flex;flex-direction:column;gap:6px;margin:16px auto 4px;max-width:520px}
+  #menu .srow{flex-direction:column;align-items:flex-start;padding:12px 18px;background:rgba(255,255,255,.05);border-left:4px solid transparent}
+  #menu .srow.sel{background:rgba(120,190,255,.25);border-left-color:#7cc4ff}
+  #menu .srow .st1{font-size:21px;font-weight:900;letter-spacing:1.5px}
+  #menu .srow .st2{font-size:12.5px;opacity:.6;margin-top:2px}
+  #menu .srow.off{opacity:.33;cursor:default}
+  #menu .srow.off em{font-style:normal;font-size:11px;letter-spacing:2px;padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.15);margin-left:8px;vertical-align:middle}
+  #menu .srow.res{background:rgba(124,255,178,.13)}
+  #menu .srow.res.sel{background:rgba(124,255,178,.38);border-left-color:#7cffb2}
   #settings{top:50%;left:50%;transform:translate(-50%,-50%);min-width:480px;display:none;font-size:16px;padding:18px 22px}
   #settings h2{margin:0 0 10px;font-size:20px}
   #settings .row{display:flex;justify-content:space-between;gap:24px;padding:6px 10px;border-radius:6px}
@@ -290,12 +299,24 @@ const SDEF=[
   {k:'volume',label:'Lautstärke',min:0,max:1,step:.1,fmt:v=>v<.05?'aus':Math.round(v*100)+' %'},
   {k:'music',label:'Musik',min:0,max:1,step:.1,fmt:v=>v<.05?'aus':Math.round(v*100)+' %'},
   {k:'_reset',label:'Statistik zurücksetzen',action:true,fmt:()=>'→ / □'},
-  {k:'_menu',label:'Hauptmenü (Teams wählen)',action:true,fmt:()=>'→ / □'},
+  {k:'_menu',label:'Hauptmenü',action:true,fmt:()=>'→ / □'},
 ];
 let menuOpen=!location.search.includes('test');   // v23: Hauptmenü beim Start (im Testmodus aus)
 function isMatch(){return settings.mode==='spiel';}   // v12: Spielmodus
 function bandeOn(){return !!settings.bande||isMatch();}   // v12: im Spiel immer Banden an den Seiten (nicht an den Grundlinien)
 function saveSettings(){localStorage.setItem(SKEY,JSON.stringify(settings));}
+// v30: Spielstand überlebt Neuladen. Gespeichert wird der Stand (Punkte, Uhr, Halbzeit, Treffer, Teams, Trikots, Seitenwahl, Freiwurfschießen),
+// nicht die exakte Ballposition - fortgesetzt wird mit Anstoß wie nach einem Punkt. Saison/Turnier bekommen eigene Schlüssel (PROG_KEY), sobald es sie gibt.
+const MKEY='sportspiel-match-v1',PROG_KEY='sportspiel-progress-v1';
+function saveGet(){try{const v=JSON.parse(localStorage.getItem(MKEY)||'null');return v&&v.v===1&&v.score?v:null;}catch(e){return null;}}
+function saveClear(){try{localStorage.removeItem(MKEY);}catch(e){}}
+function saveMatchNow(){if(typeof game==='undefined'||!isMatch()||!game.matchOn)return;if(game.phase==='end'){saveClear();return;}
+  const G=game,o={v:1,team:settings.team,opp:settings.opp,home:settings.home!==false,kitSel:settings.kitSel||null,score:{...G.score},clock:G.clock,half:G.half,phase:G.phase,
+    goals:G.goals||[],first:G.first,tipWin:G.tipWin,sideSwap:!!G.sideSwap,att:G.att,so:G.so?{...G.so}:null,tip:!!G.tip,ht:!!(htOpen.open&&!htOpen.end)};
+  try{localStorage.setItem(MKEY,JSON.stringify(o));}catch(e){}}
+const clockTxt=c=>{c=Math.ceil(Math.max(0,c));return `${Math.floor(c/60)}:${String(c%60).padStart(2,'0')}`;};
+function progGet(){try{return JSON.parse(localStorage.getItem(PROG_KEY)||'null')||{season:null,tour:null};}catch(e){return {season:null,tour:null};}}   // Platzhalter Saison/Turnier
+function progSet(p){try{localStorage.setItem(PROG_KEY,JSON.stringify(p));}catch(e){}}
 
 // ================= Sound (WebAudio, synthetisch) =================
 let actx=null,master=null,noiseBuf=null;
@@ -829,7 +850,7 @@ function makeAthlete(color,num,ringColor,opt={}){   // v20: Grafikstil A - gedre
   let ring=null;
   if(ringColor!==null){ring=new THREE.Mesh(new THREE.RingGeometry(.5,.6,40),new THREE.MeshBasicMaterial({color:ringColor,transparent:true,opacity:.85}));ring.rotation.x=-Math.PI/2;ring.position.y=.02;g.add(ring);}
   scene.add(g);
-  return {skin0:skinTone,shirt,sock,trim,shorts,skinM:skin,hairM:hair,shoe,hairCap:hc,longH,midH,stache,back,front,g,root,hipL,hipR,kneeL,kneeR,shL,shR,elL,elR,handR:elR.userData.anchor,ring,num,pose:{...POSE0},jumpT:0,jumpH:0,
+  return {skin0:skinTone,shirt,sock,trim,shorts,skinM:skin,hairM:hair,shoe,hairCap:hc,longH,midH,stache,back,front,g,root,hipL,hipR,kneeL,kneeR,shL,shR,elL,elR,handR:elR.userData.anchor,head,ring,num,pose:{...POSE0},jumpT:0,jumpH:0,
     pos:new V3(),vel:new V3(),face:new V3(1,0,0),phase:0,kickT:0,kickH:1.2,throwT:0,catchT:0,celebT:0,korbT:0,holdT:0,
     charge:null,armed:null,catchBuf:0,spot:null,spotT:0,spotRun:false,ic:null,icT:0,plan:null,planUntil:0,decideAt:.6,aiCharge:null,receivePlan:null};
 }
@@ -1887,7 +1908,7 @@ function vulnUpdate(dt){let want=0;const o=ball.owner,X=DEFS[ctrl];
     const pc=stealPC(X,o);want=mom?clamp((pc-TK_RING)/.12,0,1):0;window.__vuln=pc;}
   vulnA+=(want-vulnA)*(1-Math.exp(-(want>vulnA?14:6)*dt));
   if(o)vulnM.position.set(o.pos.x,.05,o.pos.z);
-  vulnM.material.opacity=vulnA*(.65+.3*Math.sin(game.t*14));vulnM.scale.setScalar(1+.08*Math.sin(game.t*14));vulnM.visible=vulnA>.02;}
+  vulnM.material.opacity=vulnA*(.65+.3*Math.sin(game.t*14));vulnM.scale.setScalar(1+.08*Math.sin(game.t*14));vulnM.visible=vulnA>.02&&!noRings();}
 function flashAt(p,col){flashM.position.set(p.x,.06,p.z);flashM.material.color.set(col);flashT=.7;}
 function flashUpdate(dt){if(flashT>0){flashT-=dt;const u=1-flashT/.7;flashM.scale.setScalar(1+u*4);flashM.material.opacity=.95*(1-u);}else flashM.material.opacity=0;}
 function pokeCheck(){   // v13: Ball am Fuß (oder beim Aufnehmen): ein Gegner mit dem Fuß direkt am Ball spitzelt ihn weg - einmal je Annäherung, kein Hinfallen
@@ -2930,6 +2951,8 @@ const OUT_ROLL=.75,FETCH_B=.3,FETCH_G=.12,FETCH_U=.22,FETCH_REACH=.93,FETCH_POST
    // v17: Ball springt erst normal weiter (an den Zaun), dann kurz Nahaufnahme: Torwart holt den Ball
 // v26: Nahaufnahme Abstoß - nur der Torwart, der den Ball holt, ist zu sehen (Feldspieler stehen schon in ihrer Hälfte, das wirkte beim Schnitt komisch)
 const CCU_T=1.7;   // v28: Dauer Ecken-Nahaufnahme (s)
+// v30: keine Ringe in Nahaufnahmen (Abstoß, Ecke) und in der Halbzeit-/Endanzeige
+function noRings(){const S=game.state==='stop'&&game.stop;return htOn()||!!(S&&(S.cu||S.kind==='ccu'));}
 function cuHide(){const S=game.state==='stop'&&game.stop,on=!!(S&&S.cu&&S.fk);
   for(const f of [...P,...DEFS,keeper,keeper2]){const h=on&&f!==S.fk;f.root.visible=!h;if(f.ring&&h)f.ring.visible=false;}window.__cuHide=on;}
 function stopUpdate(dt){
@@ -3097,7 +3120,7 @@ function poseKeeper2(dt){
   applyPose(K,t,dt,14);K.g.position.set(K.pos.x,0,K.pos.z);K.g.rotation.set(0,0,0);
 }
 function startMatch(){
-  Object.assign(game,{goals:[],score:{R:0,B:0},half:1,clock:MATCH_T,phase:'play',so:null,tipWin:null,choirLock:null,sideSwap:false,first:Math.random()<.5?'R':'B',oppFreiwurf:false,buzz:false});
+  Object.assign(game,{goals:[],score:{R:0,B:0},half:1,clock:MATCH_T,phase:'play',so:null,tipWin:null,choirLock:null,sideSwap:false,first:Math.random()<.5?'R':'B',oppFreiwurf:false,buzz:false,matchOn:true});saveClear();
   ctrl=0;startTipoff();   // v28: kein Anpfiff-Text mehr (überlagerte die Münzwurf-Wahl)   // v25: Münzwurf statt Minispiel
 }
 function stopPlay(dur){game.state='over';game.overT=dur;for(const f of [...P,...DEFS]){f.charge=null;f.armed=null;f.aiCharge=null;f.dpass=null;}keeper2.hold=false;korbFill=0;updateStatsHUD();}
@@ -3146,13 +3169,14 @@ function htDismiss(){if(!htOn())return;const end=htOpen.end,w=htOpen.w;htClose()
 const htSeg=u=>{const q=Math.max(0,u-HT_INTRO);return {k:Math.floor(q/HT_SEG)%2,v:(q%HT_SEG)/HT_SEG};};   // v29: Heim/Gast wechseln sich ab, solange die Anzeige offen ist
 function htPlace(){if(!htOn()){if($('ht').style.display!=='none')htClose();return;}const u=htOpen.t||0,h=homeTeam(),figs=t=>t===game.att?P:DEFS;hideMsg();htDraw(u);
   {const t=htSeg(u).k===0?h:(h==='R'?'B':'R'),T=TEAMS[t],k=t+T.id;if(u>HT_INTRO&&htOpen.cap!==k){htOpen.cap=k;const c=$('htCap');c.innerHTML=(BADGE_OK[T.id]?`<img src="${badgeURL(T.id)}" alt="">`:'')+`<div><small>${t===h?'HEIM':'GAST'}</small><span style="color:${tcol(t)}">${T.name}</span></div>`;c.style.display='flex';}}
-  for(const t of ['R','B']){const F=figs(t).filter(f=>f.g.visible),xc=(t===h?-1:1)*HT_X;F.forEach((f,i)=>{f.pos.set(xc+(F.length<2?0:i?.8:-.8),0,0);f.vel.set(0,0,0);f.face.set(0,0,-1);f.charge=null;f.tackleT=0;f.jumpT=0;f.downT=0;});}
+  for(const t of ['R','B']){const F=figs(t).filter(f=>f.g.visible),xc=(t===h?-1:1)*HT_X;F.forEach((f,i)=>{const sd=F.length<2?0:i?1:-1;f.pos.set(xc+sd*.62,0,0);f.vel.set(0,0,0);
+    f.face.set(-sd*.62,0,-.78).normalize();if(!sd)f.face.set(0,0,-1);f.charge=null;f.tackleT=0;f.jumpT=0;f.downT=0;f.celebT=0;f.htMood=htMood(t);});}   // v30: leicht zueinander gedreht - sie reden miteinander
   ball.owner=null;ball.kind='held';ball.vel.set(0,0,0);ball.pos.set(0,BALL_R,0);}
 {const e=typeof document!=='undefined'&&document.getElementById('ht');if(e)e.addEventListener('click',()=>htDismiss());}   // v29: Klick schließt auch
 function halfTime(){game.phase='pause';stopPlay(1e9);htOpen();}   // v28: statt Text: Übersicht + Nahaufnahmen
 function fullTime(){const {R,B}=game.score;if(R!==B){endMatch(R>B?'R':'B');return;}
   game.phase='shootout';game.so={R:0,B:0,nR:0,nB:0,first:Math.random()<.5?'R':'B'};stopPlay(3.5);showMsg('UNENTSCHIEDEN',scoreTxt(),'#FFB347');}   // v22: ohne Erklärung
-function endMatch(w){game.phase='end';stopPlay(1e9);hideMsg();htOpen(true,w);}   // v29: Übersicht des ganzen Spiels (X schließt -> SIEG/NIEDERLAGE wie bisher)
+function endMatch(w){game.phase='end';saveClear();stopPlay(1e9);hideMsg();htOpen(true,w);}   // v29: Übersicht des ganzen Spiels (X schließt -> SIEG/NIEDERLAGE wie bisher)
 function soWinner(){const S=game.so,{R,B,nR,nB}=S;
   if(nR===nB&&nR>=5&&R!==B)return R>B?'R':'B';                       // nach 5 (bzw. im Sudden Death nach jedem Paar)
   if(nR<=5&&nB<=5){if(R+(5-nR)<B)return 'B';if(B+(5-nB)<R)return 'R';}   // uneinholbar
@@ -3180,7 +3204,28 @@ function matchClockTxt(){
 // ================= Animation =================
 const FW_HOLD=1.6;   // v26
 const KP={z:2.6,e:1.25,x:.3};   // v25: Korbwurf-Haltepose (Schulter hoch, Ellbogen, Schulter seitlich)
+// v30: Halbzeit / Spielende - Figuren stehen nicht starr: Halbzeit = reden, gestikulieren, zeigen; Ende = Sieger jubeln/klatschen, Verlierer Hände in die Hüften,
+// Kopf schütteln, in die Hocke / auf den Boden setzen und zu Boden schauen. Abläufe je Figur zeitversetzt (p.idx), wechseln alle paar Sekunden.
+function htMood(t){if(!htOpen.end)return 'talk';const w=htOpen.w;return !w?'talk':w===t?'win':'lose';}
+const HT_ACT={talk:['talk','point','listen','talk','nod'],win:['cheer','clap','fist','talk','cheer'],lose:['hips','shake','sit','crouch','hips']};
+function htPose(p,t){const u=(htOpen.t||0)+p.idx*2.3+(p.isDef?1.1:0),L=HT_ACT[p.htMood||'talk'],k=Math.floor(u/3.4),a=L[(k+p.idx)%L.length],v=(u%3.4)/3.4,e=Math.min(1,v*4,(1-v)*4);
+  const s1=Math.sin(u*5.3),s2=Math.sin(u*3.1+1),hd=p.head?p.head.rotation:null;if(hd)hd.set(0,0,0);
+  const base=()=>{t.hL=t.hR=0;t.kL=t.kR=-.06;t.sLz=t.sRz=.08;t.sLx=.1;t.sRx=-.1;t.eL=t.eR=.3;t.lean=.02;t.bob=Math.sin(u*1.7)*.006;t.tw=0;};base();
+  if(a==='talk'){t.sRz=.9+.45*e+.25*s1;t.sRx=-.35-.2*s2;t.eR=1.5+.35*s1;t.sLz=.45+.35*e*Math.max(0,s2);t.eL=1.0;t.tw=.12*s2;if(hd)hd.set(0,.25*Math.sin(u*1.3),.06*s1);}
+  else if(a==='point'){t.sRz=1.55*e;t.sRx=-.55*e;t.eR=.08;t.tw=.3*e;t.sLz=.3;t.eL=.7;if(hd)hd.set(0,.35*e,-.05);}   // zeigt zur Seite aufs Feld (Spielzug)
+  else if(a==='listen'){t.sLx=.35;t.sRx=-.35;t.sLz=t.sRz=.18;t.eL=t.eR=1.0;t.lean=.04;if(hd)hd.set(0,-.2,.12*Math.max(0,Math.sin(u*4)));}   // Arme verschränkt-ähnlich, nickt leicht
+  else if(a==='nod'){t.sLz=.7*e;t.eL=1.3;t.sRz=.9*e;t.sRx=-.3;t.eR=1.3;if(hd)hd.set(0,.1,.18*Math.max(0,Math.sin(u*6)));}
+  else if(a==='cheer'){t.sLz=t.sRz=2.6+.2*s1;t.sLx=.3;t.sRx=-.3;t.eL=t.eR=.25;t.bob=Math.abs(Math.sin(u*6))*.22*e;t.kL=t.kR=-.25*e;if(hd)hd.set(0,0,.25);}
+  else if(a==='clap'){const c=Math.abs(Math.sin(u*9));t.sLz=t.sRz=1.25;t.sLx=-.55+.25*c;t.sRx=.55-.25*c;t.eL=t.eR=.9;t.bob=.02*c;if(hd)hd.set(0,.15*s2,.1);}
+  else if(a==='fist'){t.sRz=2.7*e;t.eR=.9;t.sRx=-.2;t.sLz=.4;t.eL=1.2;t.lean=-.08*e;t.bob=.05*Math.abs(Math.sin(u*5))*e;if(hd)hd.set(0,0,.3*e);}
+  else if(a==='hips'){t.sLz=t.sRz=.62;t.sLx=.55;t.sRx=-.55;t.eL=t.eR=1.75;t.lean=.06;if(hd)hd.set(0,.15*s2,-.35);}   // Hände in die Hüften, Blick nach unten
+  else if(a==='shake'){t.sLz=t.sRz=.62;t.sLx=.55;t.sRx=-.55;t.eL=t.eR=1.75;t.lean=.05;if(hd)hd.set(0,.42*Math.sin(u*7.5)*e,-.3);}   // Kopf schütteln
+  else if(a==='crouch'){t.hL=t.hR=.75*e;t.kL=t.kR=-1.25*e;t.bob=-.2*e;t.lean=0;t.sLz=t.sRz=.75*e;t.sLx=.12;t.sRx=-.12;t.eL=t.eR=.35;if(hd)hd.set(0,0,-.45*e);}   // Hocke, Hände auf den Knien
+  else if(a==='sit'){t.hL=t.hR=1.5*e;t.kL=t.kR=-.45*e;t.bob=-.8*e;t.lean=-.12*e;t.sLz=t.sRz=-.55*e;t.sLx=.2;t.sRx=-.2;t.eL=t.eR=.1;if(hd)hd.set(0,.1*s2,-.5*e);}   // auf dem Boden sitzen, abgestützt, Blick nach unten
+  return a;}
 function poseAthlete(p,dt){
+  if(htOn()&&p.htMood){const t={...POSE0};p.htAct=htPose(p,t);applyPose(p,t,dt,7);p.g.position.set(p.pos.x,0,p.pos.z);p.g.rotation.set(0,Math.atan2(-p.face.z,p.face.x),0);p.root.rotation.x=0;p.root.rotation.y=p.pose.tw;return;}
+  if(p.htMood){p.htMood=null;if(p.head)p.head.rotation.set(0,0,0);}
   const sp=Math.hypot(p.vel.x,p.vel.z);
   p.phase+=dt*(1.2+sp*2.3);
   const amp=Math.min(sp/6.5,1),s=Math.sin(p.phase),c=Math.cos(p.phase);
@@ -3457,12 +3502,12 @@ function updateOverlay(dt){
   if(!ball.owner&&ball.kind==='lob'){const L=lobLanding(.95);if(L){lobMark.visible=true;lobMark.position.set(L.x,.03,L.z);}else lobMark.visible=false;}else lobMark.visible=false;
   // Ringe
   for(const p of P){
-    p.ring.visible=redAtt()&&!htOn();if(!p.ring.visible)continue;   // v28: Halbzeit-Nahaufnahme ohne Ringe
+    p.ring.visible=redAtt()&&!noRings();if(!p.ring.visible)continue;   // v28: Halbzeit-Nahaufnahme ohne Ringe
     if(isHuman(p)){const ready=inKickReach(p)||canCatch(p)&&incomingFor(p);p.ring.material.color.set(ready?0x3dff7a:incomingFor(p)?0xffe14a:0x5ee6ff);p.ring.material.opacity=.9;}
     else{p.ring.material.color.set(0xffffff);p.ring.material.opacity=.35;}
     if(keeper2.hold&&isMatch()&&p.idx===keeper2.sel){p.ring.material.color.set(0xffb347);p.ring.material.opacity=.95;}   // v12: Abwurfziel deines Torwarts
   }
-  for(const X of DEFS){const on=isMatch()&&!redAtt()&&X.g.visible&&!htOn();X.ring.visible=on;if(on){const me=X===DEFS[ctrl];X.ring.material.color.set(me?0x5ee6ff:X.press?0xffb347:0xffffff);X.ring.material.opacity=me?.9:X.press?.85:.35;}}
+  for(const X of DEFS){const on=isMatch()&&!redAtt()&&X.g.visible&&!noRings();X.ring.visible=on;if(on){const me=X===DEFS[ctrl];X.ring.material.color.set(me?0x5ee6ff:X.press?0xffb347:0xffffff);X.ring.material.opacity=me?.9:X.press?.85:.35;}}
   let info='';
   if(game.state==='play'){
     if(ball.owner===H)info=`${H.pname||'Nr. '+H.num} · Korb ${dKorb.toFixed(1)} m · Tor ${Math.hypot(GOAL_X-H.pos.x,H.pos.z).toFixed(1)} m · Ball ${ball.hold==='hand'?'in der Hand':'am Fuß'} (L1)`;
@@ -3480,7 +3525,9 @@ function autoSwitch(){
     if(!theirs&&(mine||distH(ball.pos,o.pos)<distH(ball.pos,human().pos)-1.5))setCtrl(o.idx);
   }
 }
-function update(dt){
+// v30: Spielstand alle 2 s und beim Verlassen / Verstecken des Tabs sichern
+let saveT=0;addEventListener('pagehide',()=>saveMatchNow());document.addEventListener('visibilitychange',()=>{if(document.hidden)saveMatchNow();});
+function update(dt){if(!menuOpen&&(saveT+=dt)>2){saveT=0;saveMatchNow();}
   readInput();
   if(menuOpen){if(settingsOpen){if(pressed('opt'))toggleSettings();else handleSettings();}else handleMenu();return;}   // v23: Hauptmenü
   if(pressed('opt'))toggleSettings();
@@ -3677,20 +3724,39 @@ function kitDefault(H,A){const h=mkTeam(H,false,'HHH'),L=LEAGUE[A],clash=colDist
 function kitChoice(H,A){const k=settings.kitSel;if(k&&k.pair===H+'|'+A&&okC(k.H)&&okC(k.A))return k;const d=kitDefault(H,A);return {pair:H+'|'+A,H:d.H,A:d.A};}
 function kitClash(kc,H,A){const h=mkTeam(H,false,kc.H),a=mkTeam(A,true,kc.A);return colDist(h.c,a.c)<110;}
 // ----- Hauptmenü
-const MENU_ROWS=['mode','team','opp','home','go','set'];let menuPage=0,kitSel=0;let menuSel=MENU_ROWS.indexOf('go');
+const MENU_ROWS=['team','opp','home','go','back'];let menuPage=0,kitSel=0;let menuSel=MENU_ROWS.indexOf('go');   // v30: Modus kommt jetzt aus der Startseite
+// v30: Startseite (menuPage -1) - Schnelles Spiel, Saison (bald), Turnier (bald), Training, Einstellungen; oben ggf. "Spiel fortsetzen"
+const START_ROWS=[{k:'resume',t:'Spiel fortsetzen'},{k:'quick',t:'Schnelles Spiel',s:'2 gegen 2 + Torwart · 2 × 3 min'},{k:'season',t:'Saison',s:'kommt bald',off:true},
+  {k:'tour',t:'Turnier',s:'kommt bald · Auslosung, Turnierbaum, K.-o.-Runden',off:true},{k:'train',t:'Training',s:'freies Üben ohne Uhr'},{k:'set',t:'Einstellungen',s:'Options / Esc'}];
+let startSel=1;
+const startRows=()=>START_ROWS.filter(r=>r.k!=='resume'||saveGet());
+function renderStart(){const rows=startRows(),sv=saveGet();if(startSel>=rows.length)startSel=rows.length-1;if(rows[startSel].off)startSel=rows.findIndex(r=>!r.off);
+  const sub=r=>r.k==='resume'&&sv?`${(LEAGUE[sv.team]||{}).name||sv.team} ${sv.score.R} : ${sv.score.B} ${(LEAGUE[sv.opp]||{}).name||sv.opp} · ${sv.phase==='pause'?'Halbzeit':sv.half+'. Halbzeit · '+clockTxt(sv.clock-(sv.half===1?MATCH_T/2:0))}`:r.s||'';
+  $('menuBox').innerHTML=`<h1>SPORTSPIEL</h1><div class="sub">Fuß · Hand · Korb</div><div class="start">`+rows.map((r,i)=>`<div class="row srow${i===startSel?' sel':''}${r.off?' off':''}${r.k==='resume'?' res':''}" data-i="${i}"><span class="st1">${r.t}${r.off?' <em>bald</em>':''}</span><span class="st2">${sub(r)}</span></div>`).join('')+
+    `</div><div class="hint">↑↓ wählen · X / Enter auswählen · Tastatur: Pfeiltasten, Enter, Esc</div>`;
+  $('menuBox').querySelectorAll('.srow').forEach(el=>el.onclick=()=>{startSel=+el.dataset.i;startGo();});}
+function startGo(k){const rows=startRows();k=k||rows[startSel].k;const r=START_ROWS.find(x=>x.k===k);if(!r||r.off){sfx&&sfx('tick');return;}
+  if(k==='resume'){resumeMatch();return;}
+  if(k==='set'){toggleSettings();return;}
+  settings.mode=k==='train'?'training':'spiel';saveSettings();menuPage=0;menuSel=MENU_ROWS.indexOf('go');applyTeams();renderMenu();}
+function handleStart(){const rows=startRows(),n=rows.length;
+  if(pressed('opt')){toggleSettings();return;}
+  const mv=d=>{let i=startSel;do{i=(i+d+n)%n;}while(rows[i].off);startSel=i;renderMenu();};
+  if(pressed('up'))mv(-1);if(pressed('down'))mv(1);
+  if(pressed('cross')||pressed('enter')||pressed('square')){prev.cross=prev.square=prev.enter=true;startGo();}}
 const KIT_COMBOS=['HHH','HHA','HAH','HAA','AHH','AHA','AAH','AAA'];const kitName=c=>[...c].map(x=>x==='A'?'Ausw.':'Heim').join(' / ');
 const stars=v=>'★'.repeat(Math.max(1,Math.round(v*5)))+'☆'.repeat(5-Math.max(1,Math.round(v*5)));
 function teamCard(id,lbl){const L=LEAGUE[id],c=L.shirt,bc=L.stripe||L.acc;
   return `<div class="card"><div class="muted" style="font-size:12px;letter-spacing:2px;opacity:.6">${lbl}</div>${(badgeLoad(id),BADGE_OK[id])?`<div class="badge img"><img src="${badgeURL(id)}" alt=""></div>`:`<div class="badge" style="background:${hex(c)};border-color:${hex(bc)};color:${lum(c)>.55?'#15171c':'#fff'}">${L.short.slice(0,2)}</div>`}
   <div class="tn">${L.name}</div><div class="st">${stars(L.str.all)}</div><div class="pl">${L.pl[0].n} · ${L.pl[1].n}<br>Tor: ${L.pl[2].n}</div></div>`;}
-function renderMenu(){if(menuPage===1){renderKitMenu();return;}const S=settings,tm=LEAGUE[S.team]?S.team:'metro',op=LEAGUE[S.opp]?S.opp:'vikings';
+function renderMenu(){if(menuPage===-1){renderStart();return;}if(menuPage===1){renderKitMenu();return;}const S=settings,tm=LEAGUE[S.team]?S.team:'metro',op=LEAGUE[S.opp]?S.opp:'vikings';
   const val={mode:S.mode==='spiel'?'Spiel (2 × 3 min)':'Training',team:LEAGUE[tm].name,opp:LEAGUE[op].name,home:S.home!==false?'Heim':'Auswärts',kit:kitName(/^[HA]{3}$/.test(S.kit||'')?S.kit:'HHH')};
   const lab={mode:'Modus',team:'Dein Team',opp:'Gegner',home:'Spielort',kit:'Trikot / Hose / Stutzen'};
   $('menuBox').innerHTML=`<h1>SPORTSPIEL</h1><div class="sub">Fuß · Hand · Korb</div><div class="vs">${teamCard(S.home!==false?tm:op,'HEIM')}<div class="vsx">VS</div>${teamCard(S.home!==false?op:tm,'AUSWÄRTS')}</div>`+
-    MENU_ROWS.map((k,i)=>k==='go'?`<div class="row go${i===menuSel?' sel':''}" data-i="${i}">WEITER ▶ <span style="font-size:13px;opacity:.7;letter-spacing:1px">Trikots</span></div>`:k==='set'?`<div class="row${i===menuSel?' sel':''}" data-i="${i}"><span>Einstellungen</span><span class="v">Options / Esc</span></div>`:
+    MENU_ROWS.map((k,i)=>k==='go'?`<div class="row go${i===menuSel?' sel':''}" data-i="${i}">WEITER ▶ <span style="font-size:13px;opacity:.7;letter-spacing:1px">Trikots</span></div>`:k==='back'?`<div class="row${i===menuSel?' sel':''}" data-i="${i}" style="justify-content:center">◀ Zurück zum Hauptmenü</div>`:
       `<div class="row${i===menuSel?' sel':''}" data-i="${i}"><span>${lab[k]}</span><span class="v">◀ ${val[k]} ▶</span></div>`).join('')+
-    `<div class="hint">Steuerkreuz ↑↓ wählen · ←→ ändern · X / Enter weiter zu den Trikots · Tastatur: Pfeiltasten, Enter, Esc</div>`;
-  $('menuBox').querySelectorAll('.row').forEach(el=>el.onclick=ev=>{const i=+el.dataset.i;menuSel=i;const k=MENU_ROWS[i];if(k==='go')kitPageOpen();else if(k==='set')toggleSettings();else menuChange(k,ev.offsetX<el.clientWidth/2?-1:1);});}
+    `<div class="hint">${S.mode==='spiel'?'SCHNELLES SPIEL':'TRAINING'} · ↑↓ wählen · ←→ ändern · X / Enter weiter zu den Trikots · ○ / Backspace zurück</div>`;
+  $('menuBox').querySelectorAll('.row').forEach(el=>el.onclick=ev=>{const i=+el.dataset.i;menuSel=i;const k=MENU_ROWS[i];if(k==='go')kitPageOpen();else if(k==='back')menuBack();else menuChange(k,ev.offsetX<el.clientWidth/2?-1:1);});}
 function menuChange(k,dir){const S=settings;
   if(k==='mode')S.mode=S.mode==='spiel'?'training':'spiel';
   else if(k==='home')S.home=S.home===false;
@@ -3698,13 +3764,16 @@ function menuChange(k,dir){const S=settings;
   else{let i=LEAGUE_IDS.indexOf(S[k]);const other=k==='team'?S.opp:S.team;do{i=(i+dir+LEAGUE_IDS.length)%LEAGUE_IDS.length;}while(LEAGUE_IDS[i]===other);S[k]=LEAGUE_IDS[i];}
   applyTeams();saveSettings();renderMenu();}
 function handleMenu(){
+  if(menuPage===-1){handleStart();return;}
   if(menuPage===1){handleKitMenu();return;}
   if(pressed('opt')){toggleSettings();return;}
+  if(pressed('circle')){prev.circle=true;menuBack();return;}
   if(pressed('up')){menuSel=(menuSel+MENU_ROWS.length-1)%MENU_ROWS.length;renderMenu();}
   if(pressed('down')){menuSel=(menuSel+1)%MENU_ROWS.length;renderMenu();}
   const k=MENU_ROWS[menuSel],dir=pressed('right')?1:pressed('left')?-1:0;
-  if(dir&&k!=='go'&&k!=='set')menuChange(k,dir);
-  if(pressed('cross')||pressed('enter')||pressed('square')){prev.cross=prev.square=true;if(k==='set')toggleSettings();else if(k==='go'||!dir)kitPageOpen();}}
+  if(dir&&k!=='go'&&k!=='back')menuChange(k,dir);
+  if(pressed('cross')||pressed('enter')||pressed('square')){prev.cross=prev.square=prev.enter=true;if(k==='back')menuBack();else if(k==='go'||!dir)kitPageOpen();}}
+function menuBack(){menuPage=-1;renderMenu();}
 // ----- v26: zweiter Bildschirm - Trikots für Heim und Gast (Trikot, Hose, Stutzen je Heim/Auswärts), grafisch
 const KIT_ROWS=['H0','H1','H2','A0','A1','A2','go','back'];
 const KPART=['Trikot','Hose','Stutzen'];
@@ -3751,7 +3820,17 @@ function handleKitMenu(){
   const dir=pressed('right')?1:pressed('left')?-1:0;if(dir&&kitSel<6)kitSet(kitSel,dir>0?'A':'H');
   if(pressed('circle')||pressed('opt')){prev.circle=prev.opt=true;menuPage=0;renderMenu();return;}
   if(pressed('cross')||pressed('enter')||pressed('square')){prev.cross=prev.square=prev.enter=true;if(kitSel===7){menuPage=0;renderMenu();}else if(kitSel<6)kitSet(kitSel);else menuStart();}}
-function openMenu(){menuOpen=true;menuPage=0;document.body.classList.add('inmenu');applyTeams();renderMenu();musicSwitch();}
+function openMenu(){saveMatchNow();if(htOpen.open)htClose();menuOpen=true;menuPage=-1;startSel=0;document.body.classList.add('inmenu');applyTeams();renderMenu();musicSwitch();}
+// v30: gespeichertes Spiel fortsetzen - Teams/Trikots wie gespeichert, Stand übernehmen, weiter mit Anstoß (wer zuletzt nicht dran war bzw. 2. Halbzeit-Anstoß)
+function resumeMatch(){const v=saveGet();if(!v)return;Object.assign(settings,{mode:'spiel',team:v.team,opp:v.opp,home:v.home});if(v.kitSel)settings.kitSel=v.kitSel;saveSettings();
+  menuOpen=false;menuPage=0;document.body.classList.remove('inmenu');applyTeams();sbMatch=null;
+  Object.assign(game,{goals:v.goals||[],score:{...v.score},half:v.half,clock:v.clock,phase:v.phase==='end'?'play':v.phase,so:v.so,tipWin:v.tipWin,first:v.first,sideSwap:v.sideSwap,choirLock:null,oppFreiwurf:false,buzz:false,matchOn:true,tip:null});
+  ctrl=0;
+  if(v.tip){startTipoff();}
+  else if(game.phase==='pause'){halfTime();}
+  else if(game.phase==='shootout'){game.state='play';shootoutNext();}
+  else{game.next=v.att||'R';game.koNext=true;game.state='play';newAttack();toast('Spiel fortgesetzt · Anstoß '+TEAMS[game.att].name,'#ffffff',1.8);}
+  musicSwitch();for(const k in inp)if(typeof inp[k]==='boolean')prev[k]=inp[k];updateStatsHUD();}
 function menuStart(){menuOpen=false;menuPage=0;document.body.classList.remove('inmenu');applyTeams();saveSettings();sbMatch=null;
   if(isMatch())startMatch();else newAttack();musicSwitch();for(const k in inp)if(typeof inp[k]==='boolean')prev[k]=inp[k];}
 // ----- pro Bild (auch im Menü): LED-Feld, Menü-Kamerafahrt
@@ -3770,11 +3849,11 @@ let choirChk=0;
 function fxUpdate(dt){ledT+=dt;mateArrow();if((choirChk+=dt)>.5){choirChk=0;musicSwitch();}   // v25: Wechsel in die Chor-Phase (und zurück) automatisch
   if(ledOn)LED_U.uLedT.value=ledT;   // v28: nur noch eine Zahl an den Shader
   if(menuOpen){menuCamT+=dt;const a=menuCamT*.06;camera.position.set(Math.cos(a)*30,13+2*Math.sin(menuCamT*.1),Math.sin(a)*22);camera.lookAt(0,0,0);updateStadium(dt);}}
-window.__sp={adSeq:()=>AD_SEQ?AD_SEQ.map(t=>(t.image&&t.image.src||t.name||'?').split('/').pop()).join(','):'null',adTeamKeys:()=>Object.keys(AD_TX.team).join(','),worldScale:()=>world.scale.x,throwErr,k2Throw,keeperThrow,stealPC,aiSprint,tipFinish,endMatch,htOn,htOpen,htDismiss,startTipoff,get tip(){return game.tip;},cornerSwap,kitPageOpen,kitSet,get kitSel(){return settings.kitSel;},openMenu,menuStart,renderMenu,BADGE_OK,choirTeam,musicList,KP,mateArrow,aiKorbStart,aiHurry,korbFenceMiss,stealPC,fieldK,koK,duelK,get vulnA(){return vulnA;},setLedTime:t=>{ledT=t;for(const L of LED)ledDraw(L,t);},tvShow,cornerZones,get ledK(){return ledK;},applyTeams,LEAGUE,openMenu,menuStart,get menuOpen(){return menuOpen;},setLed,recolorFans,shootDirect,keeperSave,startTipoff,startStop,setupEinwurf,get koHints(){return koHints;},aimAdj,setAimHold:v=>{aimHold=v;},throwAtGoal,bandeKeyGet:()=>bandeKey,bandeWood,zeitStrips,possTeam,aggr,mateReq,aiFinishNow,get ownT(){return ownT;},get mateRequest(){return mateRequest;},HOOP,kc,stealStart,flashAt,updateScoreboard,tkMode,pokeCheck,get camD(){return camD;},setAuto:b=>{autoRed=!!b;},startMatch,swapTeams,keeperTurnover,keeper2,isMatch,redAtt,worldFlip,humanFig,world,get TEAMS(){return TEAMS;},aiFinishChoice,k2Throw,bankPass,setStick:(x,z)=>{stickOv=x===null?null:{x,z};},D,D2,DEFS,defCount,keeperDistribute,startFreiwurf,setCtrl,defTackle,attTackle,defClear,korbMod,korbZones,WZ_R,footBanned,STAM_SEG,snd:()=>({files:sndFiles,loaded:Object.fromEntries(Object.entries(sndBuf).map(([k,v])=>[k,v.map(b=>b?+b.duration.toFixed(2):null)])),pick:(n,s)=>{const bufs=sndBuf[n];return bufs.indexOf(bufs[clamp(Math.round(s*(bufs.length-1)),0,bufs.length-1)])}}),ball,P,keeper,game,gate,stats,settings,keys,update,newAttack,keeperCovers,render:()=>renderer.render(scene,camera),camera,
+window.__sp={GOAL_X,get vulnVisible(){return vulnM.visible;},saveGet,saveClear,saveMatchNow,resumeMatch,startGo,get menuPage(){return menuPage;},get startSel(){return startSel;},noRings,adSeq:()=>AD_SEQ?AD_SEQ.map(t=>(t.image&&t.image.src||t.name||'?').split('/').pop()).join(','):'null',adTeamKeys:()=>Object.keys(AD_TX.team).join(','),worldScale:()=>world.scale.x,throwErr,k2Throw,keeperThrow,stealPC,aiSprint,tipFinish,endMatch,htOn,htOpen,htDismiss,startTipoff,get tip(){return game.tip;},cornerSwap,kitPageOpen,kitSet,get kitSel(){return settings.kitSel;},openMenu,menuStart,renderMenu,BADGE_OK,choirTeam,musicList,KP,mateArrow,aiKorbStart,aiHurry,korbFenceMiss,stealPC,fieldK,koK,duelK,get vulnA(){return vulnA;},setLedTime:t=>{ledT=t;for(const L of LED)ledDraw(L,t);},tvShow,cornerZones,get ledK(){return ledK;},applyTeams,LEAGUE,openMenu,menuStart,get menuOpen(){return menuOpen;},setLed,recolorFans,shootDirect,keeperSave,startTipoff,startStop,setupEinwurf,get koHints(){return koHints;},aimAdj,setAimHold:v=>{aimHold=v;},throwAtGoal,bandeKeyGet:()=>bandeKey,bandeWood,zeitStrips,possTeam,aggr,mateReq,aiFinishNow,get ownT(){return ownT;},get mateRequest(){return mateRequest;},HOOP,kc,stealStart,flashAt,updateScoreboard,tkMode,pokeCheck,get camD(){return camD;},setAuto:b=>{autoRed=!!b;},startMatch,swapTeams,keeperTurnover,keeper2,isMatch,redAtt,worldFlip,humanFig,world,get TEAMS(){return TEAMS;},aiFinishChoice,k2Throw,bankPass,setStick:(x,z)=>{stickOv=x===null?null:{x,z};},D,D2,DEFS,defCount,keeperDistribute,startFreiwurf,setCtrl,defTackle,attTackle,defClear,korbMod,korbZones,WZ_R,footBanned,STAM_SEG,snd:()=>({files:sndFiles,loaded:Object.fromEntries(Object.entries(sndBuf).map(([k,v])=>[k,v.map(b=>b?+b.duration.toFixed(2):null)])),pick:(n,s)=>{const bufs=sndBuf[n];return bufs.indexOf(bufs[clamp(Math.round(s*(bufs.length-1)),0,bufs.length-1)])}}),ball,P,keeper,game,gate,stats,settings,keys,update,newAttack,keeperCovers,render:()=>renderer.render(scene,camera),camera,
   get points(){return points;},get ctrl(){return ctrl;},get korbFill(){return korbFill;},nets,keeperHome,humanPassPlan,shootDirect,releaseThrow,RED_FROM,CHARGE_TIME,MASTER_TRIM,get master(){return master;}};
 tkMode();
 applyTeams();
-if(isMatch())startMatch();else newAttack();
+{const sv=localStorage.getItem(MKEY);if(isMatch())startMatch();else newAttack();game.matchOn=false;if(sv)localStorage.setItem(MKEY,sv);}   // v30: Hintergrund-Spiel beim Laden überschreibt den Speicherstand nicht
 if(menuOpen)openMenu();
 if(!location.search.includes('test'))loop();
 </script>
