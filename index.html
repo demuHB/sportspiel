@@ -269,7 +269,7 @@ const KORB_FILL_TIME=1.1,CHARGE_TIME=0.68,PASS_TIME=0.85,DIREKT_TIME=0.45,RED_FR
 // ================= Einstellungen =================
 const SKEY='sportspiel-settings-v9';   // v11: Schlüssel bleibt, 'defender' wird beim Laden in 0/1/2 umgerechnet
 //   // v9: neuer Schlüssel, damit die 2-Pass-Regel bei allen wieder an ist
-const DEFAULTS={passRule:true,ctrl:'switch',green:1,keeper:1,keeperLine:true,cam:'both',power:1,speed:1,torraum:true,gate:false,volume:1,music:.5,footBan:true,defender:0,bande:false,mode:'training',duel:'zweikampf',team:'metro',opp:'vikings',home:true,kit:'HHH',look:'klassisch',gfx:'real'};   // v23: Team, Gegner, Heim/Auswärts (Hauptmenü)
+const DEFAULTS={passRule:true,ctrl:'switch',green:1,keeper:1,keeperLine:true,cam:'both',power:1,speed:1,torraum:true,gate:false,volume:1,music:.5,footBan:true,defender:0,bande:false,mode:'training',duel:'zweikampf',team:'metro',opp:'vikings',home:true,kit:'HHH',look:'klassisch',gfx:'real',show:'an'};   // v23: Team, Gegner, Heim/Auswärts (Hauptmenü)
 let settings=Object.assign({},DEFAULTS);
 try{const cur=localStorage.getItem(SKEY);
   if(cur)Object.assign(settings,JSON.parse(cur));
@@ -297,6 +297,7 @@ const SDEF=[
   {k:'bande',label:'Banden (Halle)',bool:true,fmt:v=>v?'an (flache Bälle prallen ab)':'aus'},
   {k:'duel',label:'Zweikampf',opts:['zweikampf','aus','alt'],fmt:v=>v==='zweikampf'?'□ abluchsen + X blocken':v==='aus'?'nur abfangen/blocken (v13)':'Tacklings (alt)'},
   {k:'defender',label:'Verteidiger',opts:[0,1,2],fmt:v=>v===2?'2':v?'1':'aus'},
+  {k:'show',label:'Lichtshow (Eclipse)',opts:['an','sanft','aus'],fmt:v=>v==='aus'?'aus':v==='sanft'?'ohne Stroboskop':'an (mit Stroboskop)'},
   {k:'gfx',label:'Grafik (Licht & Schatten)',opts:['real','einfach'],fmt:v=>v==='einfach'?'einfach (schneller)':'realistisch'},
   {k:'volume',label:'Lautstärke',min:0,max:1,step:.1,fmt:v=>v<.05?'aus':Math.round(v*100)+' %'},
   {k:'music',label:'Musik',min:0,max:1,step:.1,fmt:v=>v<.05?'aus':Math.round(v*100)+' %'},
@@ -343,6 +344,7 @@ const MENU_MUSIC=['3D Velocity v1','Menu 1','Menu 2','Arcade Sports Loop v1','Ar
 const MUSIC_FALLBACK=['Court Break v1','Court Break v2','Cyclical Turnaround v1','Cyclical Turnaround v2'];   // Team ohne eigene Songs
 // v25: Chor-Phase - spielt ein Team mit Chor-Liste (Black Eclipse) und liegt deren GEGNER in der 2. Halbzeit in den letzten 2 Minuten vorn, kommt der Chor (später auch Licht/Strobo)
 const CHOIR_T=120;
+const SHOW={k:0,team:null,force:location.search.includes('show'),strobe:0,base:null,built:false};   // v36: Lichtshow (Eclipse zu Hause in der Chor-Phase) - ?show erzwingt sie zum Anschauen
 function choirTeam(){if(typeof TEAMS==='undefined'||typeof game==='undefined'||!isMatch())return null;
   if(game.choirLock&&TEAMS[game.choirLock]&&TEAMS[game.choirLock].L.choir)return game.choirLock;   // v26: einmal ausgelöst, bleibt der Chor bis Spielende (auch nach Ausgleich, im Freiwurfschießen und auf dem Endbildschirm)
   if(game.phase!=='play'||game.half!==2||game.clock>CHOIR_T)return null;
@@ -447,6 +449,9 @@ const SFX={
   save(){tone(120,.1,.38,'sine',60);noise(.06,.18,'lowpass',1000,.7);},
   steal(){tone(660,.08,.16,'triangle',330);tone(990,.1,.1,'triangle',500);noise(.05,.14,'bandpass',1800,1);},   // v14
   swipe(){noise(.12,.07,'bandpass',1400,.9,0,.02);},
+  fansHeim(){noise(3.0,.34,'bandpass',950,.55,0,.35);noise(2.6,.2,'bandpass',1900,.8,.08,.3);noise(3.2,.16,'lowpass',480,.7,0,.45);for(let i=0;i<5;i++){const f=320+Math.random()*260;tone(f,.55+Math.random()*.4,.025,'triangle',f*1.25,.15+Math.random()*.9);}},   // v36: Platzhalter - Jubel der Heimfans (laut)
+  fansGast(){noise(2.2,.1,'bandpass',750,.6,0,.3);noise(2.0,.05,'bandpass',1500,.8,.06,.3);},   // v36: Platzhalter - Jubel der Gästefans (deutlich leiser, gedämpft)
+  fansPfiff(){for(let i=0;i<7;i++){const f=2100+Math.random()*1000;tone(f,.45+Math.random()*.5,.045,'sine',f*(.85+Math.random()*.3),Math.random()*.6);}noise(1.4,.12,'lowpass',320,.7,.05,.25);},   // v36: Platzhalter - Pfiffe/Buhrufe bei Zeitspiel des Gastes
   zwarn(n=3){const f=n<=1?1180:980,v=n<=1?.42:.34;tone(f,.13,v,'square',null);tone(f*2,.13,v*.35,'sine',null);tone(f,.13,v,'square',null,.17);tone(f*2,.13,v*.35,'sine',null,.17);},   // v34: Zeitspiel-Warnung deutlich lauter (Shot-Clock-Doppelpiep bei 3/2/1 s, der letzte höher)
   tick(n=5){const hi=n<=3;tone(hi?1320:990,.09,hi?.32:.22,'square',null);tone(hi?660:495,.09,.08,'sine');},   // v18: Countdown letzte 10 s (ab 3 höher/lauter)
   horn(){[220,277,330].forEach(f=>tone(f,.9,.16,'sawtooth',f*.98));noise(.9,.05,'lowpass',800,.6);},   // v18: Halbzeit-/Schlusssirene
@@ -2887,7 +2892,7 @@ function syncHandBall(){
 // ================= Punkte & Ablauf =================
 const who=p=>blueAtt()?'':settings.ctrl==='ai'?'':(p?` (${p.pname||'Nr. '+p.num})`:'');   // v19: kein „(Mitspieler)“ mehr   // v16: Gegner haben keinen „Mitspieler“ - beide gleichwertig, kein Zusatz
 function endAttack(t,s,c,dur=2,subtle=false){if(game.state!=='play')return;if(isMatch()&&game.phase==='play')game.next=defTeam();game.state='over';game.overT=dur;if(t)showMsg(t,s,c,subtle);else{msgEl.querySelector('.t').textContent='';msgEl.querySelector('.s').textContent='';}P.forEach(p=>{p.charge=null;p.armed=null;p.aiCharge=null;p.dpass=null;});updateStatsHUD();}
-function celebrate(p){if(p){p.celebT=p.fwHold>0?0:1.8;other(p).celebT=1.5;}game.cheerT=CROWD_CHEER_T;game.cheerTeam=p?teamOf(p):game.att;}   // v20: Publikum jubelt · v21: länger, Team merken (seine Fans jubeln am stärksten)
+function celebrate(p){if(p){p.celebT=p.fwHold>0?0:1.8;other(p).celebT=1.5;}game.cheerT=CROWD_CHEER_T;game.cheerTeam=p?teamOf(p):game.att;sfx(game.cheerTeam===homeTeam()?'fansHeim':'fansGast');}   // v20: Publikum jubelt · v21: länger, Team merken (seine Fans jubeln am stärksten)
 function addPts(n){if(isMatch()){game.score[game.att]+=n;if(game.phase==='play')game.koNext=true;}else points+=n;}   // v16: nach einem Treffer: Anstoß in der eigenen Hälfte   // v12: im Spiel bekommt das angreifende Team die Punkte
 const blueAtt=()=>isMatch()&&game.att==='B';
 function soHit(){   // v12: Treffer im Freiwurfschießen
@@ -2951,7 +2956,7 @@ function checkEnd(dt){
     if(game.savedT>.8)endAttack(null,'','',1.3);return;}
   // v12: Zeitspiel - Angreifer länger als 6 s am Stück in der eigenen Hälfte am Ball (Pässe untereinander zählen mit)
   if(!game.freiwurf&&!keeper2.hold&&!game.einwurf&&!game.ko){const o=ball.owner,poss=(o&&!o.isDef)||(!o&&ball.fromPass&&ball.passFrom&&ball.passFrom.idx!==undefined&&ball.passFrom.idx<2&&ball.kind!=='shot');
-    if(poss){if(ball.pos.x<0){const z0=game.zeitA;game.zeitA+=dt;for(const n of [3,2,1])if(z0<ZEIT_MAX-n&&game.zeitA>=ZEIT_MAX-n)sfx('zwarn',n);   // v34: Warnpiep bei 3, 2 und 1 s Rest - in allen Modi
+    if(poss){if(ball.pos.x<0){const z0=game.zeitA;game.zeitA+=dt;for(const n of [3,2,1])if(z0<ZEIT_MAX-n&&game.zeitA>=ZEIT_MAX-n){sfx('zwarn',n);if(n===3&&isMatch()&&game.att!==homeTeam())sfx('fansPfiff');}   // v34: Warnpiep bei 3, 2 und 1 s Rest - in allen Modi
       if(game.zeitA>ZEIT_MAX){game.zeitA=0;zeitspielAtt();return;}}}}   // v17: Stand bleibt, auch wenn man kurz über die Mittellinie geht - zurückgesetzt wird erst beim Ballverlust (swapTeams/newAttack)
   const turn=t=>{if(isMatch()&&!game.freiwurf){keeperTurnover(t);return true;}return false;};
   const out=(t,kind)=>{if(!(isMatch()&&!game.freiwurf))return false;startStop(kind,t);return true;};   // v16: Aus = sichtbare Unterbrechung   // v12: im Spiel: Aus usw. = Ball für den Torwart der Verteidiger
@@ -3007,7 +3012,7 @@ const LEAGUE={
     pl:[{n:'Frutes',num:7,spd:.09,hc:0x5a3a20,hs:'long'},{n:'Pomatski',num:10,hc:0x9a7a45},{n:'Kalm',num:1,hc:0xd8b46a}]},
   eclipse:{name:'Black Eclipse',short:'ECLIPSE',shirt:0x16141c,acc:0x6a2fa0,shorts:0x0f0e14,alt:0x4a2470,altAcc:0x16141c,gk:0x6a2fa0,field:0x2e1a45,area:0x28163c,line:0xffffff,
     fans:[0x111111,0x16141c,0x222026,0x4a2470,0x5b2a86,0x6a2fa0],str:{all:1},
-    music:['Black Eclipse v1','Black Eclipse v2','Black Eclipse v3','Black Eclipse v4'],choir:['Black Eclipse v5 w Choir','Black Eclipse v6 w Choir'],
+    music:['Black Eclipse v1','Black Eclipse v2','Black Eclipse v3','Black Eclipse v4'],choir:['Black Eclipse v5 w Choir','Black Eclipse v6 w Choir'],show:0x9b3dff,
     pl:[{n:'Maresca',num:10,spd:.07,hc:0x2a1a10,gold:true,star:true},{n:'Leandro',num:8,hc:0x111111},{n:'Ikér Leon',num:1,hc:0x141010}]},
   vanillas:{name:'Vanillas',short:'VANILLAS',shirt:0x3a7bd5,acc:0xffffff,shorts:0x1d2f55,alt:0xf2efe6,altAcc:0x3a7bd5,gk:0xf0c419,field:0x1f5a32,area:0x1a4d2b,line:0xffffff,
     fans:[0x3a7bd5,0x3a7bd5,0x2f6fd8,0x5a9ae8,0xffffff],str:{all:.2},
@@ -3821,10 +3826,10 @@ function updateStadium(dt){
   const ch=game.cheerT||0;if(ch>0)game.cheerT=Math.max(0,ch-dt);
   const hype=ch>0?Math.min(1,ch/.6,(CROWD_CHEER_T-ch+.05)/.25):0,cheerTeam=game.cheerTeam;
   // ruhig: je Bild nur ein Drittel der Zuschauer (sieht gleich aus, kostet ein Drittel); Jubel: alle
-  const NS=hype||dt===0?1:3;crowdSlice=(crowdSlice+1)%NS;
+  const NS=hype||dt===0||SHOW.k>0?1:3;crowdSlice=(crowdSlice+1)%NS;
   const {IB,IL,IH,IA,IC}=U,t=crowdT,M4=_cM,Q=_cQ,Qa=_cQa,Sc=_cS,P=_cP;
   for(let i=crowdSlice;i<C.length;i+=NS){const c=C[i],x=c[0],y=c[1],z=c[2],sc=c[3],yaw=c[4],ph=c[5],tem=c[6],fan=c[7];
-    const h=hype*(fan?(fan===cheerTeam?1:.25):.8);
+    let h=hype*(fan?(fan===cheerTeam?1:.25):.8);if(SHOW.k>0)h=Math.max(h,SHOW.k*(fan===SHOW.team?.8:fan?.04:.3));   // v36: Lichtshow - Heimfans Arme hoch
     const idle=Math.sin(t*(1.1+tem*.9)+ph),bob=Math.max(0,idle)*CROWD_IDLE*(.5+tem),turn=Math.sin(t*.37+ph*1.7)*.22*tem;
     const j=h>0?bob*(1-h)+Math.max(0,Math.sin(t*(8+tem*3)+ph))*CROWD_JUMP*h:bob;
     const clap=tem>.7&&!h&&Math.sin(t*.5+ph)>.6;
@@ -4017,11 +4022,44 @@ function mateArrow(){if(!arrEl)arrEl=document.getElementById('mateArr');const el
   const m=Math.max(Math.abs(x)/.93,Math.abs(y)/.9)||1;x/=m;y/=m;const W=innerWidth,Hh=innerHeight,px=(x+1)/2*W,py=(1-y)/2*Hh;
   const ang=Math.atan2(-y,x)+Math.PI/2;const t=teamOf(M);
   el.style.display='block';el.style.transform=`translate(${px.toFixed(0)}px,${py.toFixed(0)}px) rotate(${ang.toFixed(3)}rad)`;el.firstChild.style.borderBottomColor=t?tcol(t):'#fff';}
+// v36: Lichtshow - Black Eclipse zu Hause, Chor-Phase (Gegner führt in den letzten 2 Minuten der 2. Halbzeit). Hallenlicht runter, lila Lichtkegel
+//  schwenken über Feld und Tribüne, Stroboskop-Blitze (Einstellung „ohne Stroboskop“ = nur sanftes Pulsieren), LED-Banden pulsieren lila, Heimfans Arme hoch.
+function showTeam(){if(settings.show==='aus')return null;if(SHOW.force&&TEAMS[homeTeam()].L.show)return homeTeam();
+  const c=choirTeam();return c&&c===homeTeam()&&TEAMS[c].L.show?c:null;}
+function showBuild(){SHOW.built=true;SHOW.spots=[];SHOW.beams=[];const g=new THREE.Group();scene.add(g);SHOW.g=g;
+  const pos=[[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[0,1]];
+  for(const [sx,sz] of pos){const X=sx*(STAD.x0+2),Z=sz*(STAD.z0+STAD.rows*STAD.rowD+1),Y=22;
+    const L=new THREE.SpotLight(0x9b3dff,0,90,.22,.55,1.2);L.castShadow=false;L.position.set(X,Y,Z);scene.add(L,L.target);SHOW.spots.push(L);
+    const len=34,cg=new THREE.ConeGeometry(Math.tan(.22)*len,len,24,1,true);cg.translate(0,-len/2,0);cg.rotateX(-Math.PI/2);
+    const bm=new THREE.Mesh(cg,new THREE.MeshBasicMaterial({color:0x9b3dff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,fog:false}));
+    bm.position.set(X,Y,Z);bm.renderOrder=5;g.add(bm);SHOW.beams.push(bm);}
+  const fl=document.createElement('div');fl.id='showFlash';fl.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;mix-blend-mode:screen;background:radial-gradient(ellipse at 50% 40%,rgba(235,215,255,1),rgba(150,60,255,.85) 55%,rgba(60,0,120,.6))';document.body.appendChild(fl);SHOW.flash=fl;}
+function showUpdate(dt){const t=showTeam();const want=t?1:0;if(t)SHOW.team=t;
+  if(!want&&SHOW.k<=0)return;if(!SHOW.built)showBuild();
+  SHOW.k=clamp(SHOW.k+(want?dt/2.5:-dt/1.5),0,1);const k=SHOW.k,T=performance.now()/1000,col=new THREE.Color((TEAMS[SHOW.team]&&TEAMS[SHOW.team].L.show)||0x9b3dff);
+  // Grundlicht runter (Werte wie in gfxApply)
+  const on=gfxReal(),dim=1-.72*k;hemi.intensity=(on?.38:.9)*dim;sun.intensity=(on?2.3:1.6)*(1-.6*k);sun2.intensity=(on?.9:0)*dim;fill[0].intensity=(on?.55:0)*dim;fill[1].intensity=(on?.45:0)*dim;
+  hemi.color.setHex(on?0xdfe9ff:0xcfe3ff).lerp(col,.45*k);
+  scene.background.setHex(0x0d1b2a).lerp(new THREE.Color(0x12051f),k);scene.fog.color.copy(scene.background);
+  // Lichtkegel schwenken (je Kegel eigene Phase), Ziel wandert über Feld und Gegentribüne
+  const strobeOK=settings.show!=='sanft';
+  SHOW.spots.forEach((L,i)=>{const ph=i*1.7,sw=Math.sin(T*(.55+.08*i)+ph),sw2=Math.cos(T*(.43+.05*i)+ph*1.3);
+    L.target.position.set(sw*16,0,sw2*(FZ+6));L.target.updateMatrixWorld();
+    const pulse=.75+.25*Math.sin(T*4+ph);L.intensity=k*260*pulse;L.color.copy(col).lerp(new THREE.Color(0xffffff),i%3===0?.25:0);
+    const b=SHOW.beams[i];b.lookAt(L.target.position);b.material.color.copy(L.color);b.material.opacity=k*.13*pulse;b.visible=k>0;});
+  // Stroboskop: Salven aus 3-5 kurzen Blitzen, Pause dazwischen
+  let fo=0;if(k>.6&&strobeOK){SHOW.strobe-=dt;if(SHOW.strobe<-1.4-Math.random()*1.6)SHOW.strobe=.5;
+    if(SHOW.strobe>0){const ph=(SHOW.strobe*12)%1;fo=ph>.6?.55*k:0;}}
+  else fo=k*.06*(.5+.5*Math.sin(T*5));   // sanft: leichtes Pulsieren statt Blitzen
+  SHOW.flash.style.opacity=fo.toFixed(3);
+  // LED-Banden pulsieren in der Teamfarbe
+  const bp=.5+.5*Math.sin(T*6);for(const m of AD_MESH)m.material.color.setRGB(1,1,1).lerp(col,k*(.55+.35*bp));
+  if(!k){SHOW.g.visible=false;for(const L of SHOW.spots)L.intensity=0;SHOW.flash.style.opacity=0;GFX.on=null;gfxApply();for(const m of AD_MESH)m.material.color.setRGB(1,1,1);scene.background.setHex(0x0d1b2a);scene.fog.color.setHex(0x0d1b2a);}else SHOW.g.visible=true;}
 let choirChk=0;
-function fxUpdate(dt){ledT+=dt;mateArrow();if((choirChk+=dt)>.5){choirChk=0;musicSwitch();}   // v25: Wechsel in die Chor-Phase (und zurück) automatisch
+function fxUpdate(dt){ledT+=dt;mateArrow();showUpdate(dt);if((choirChk+=dt)>.5){choirChk=0;musicSwitch();}   // v25: Wechsel in die Chor-Phase (und zurück) automatisch
   if(ledOn)LED_U.uLedT.value=ledT;   // v28: nur noch eine Zahl an den Shader
   if(menuOpen){menuCamT+=dt;const a=menuCamT*.06;camera.position.set(Math.cos(a)*30,13+2*Math.sin(menuCamT*.1),Math.sin(a)*22);camera.lookAt(0,0,0);updateStadium(dt);}}
-window.__sp={NF,nfLoad,GOAL_X,get vulnVisible(){return vulnM.visible;},saveGet,saveClear,saveMatchNow,resumeMatch,startGo,get menuPage(){return menuPage;},get startSel(){return startSel;},noRings,adSeq:()=>AD_SEQ?AD_SEQ.map(t=>(t.image&&t.image.src||t.name||'?').split('/').pop()).join(','):'null',adTeamKeys:()=>Object.keys(AD_TX.team).join(','),worldScale:()=>world.scale.x,throwErr,k2Throw,keeperThrow,stealPC,aiSprint,tipFinish,endMatch,htOn,htOpen,htDismiss,startTipoff,get tip(){return game.tip;},cornerSwap,kitPageOpen,kitSet,get kitSel(){return settings.kitSel;},openMenu,menuStart,renderMenu,BADGE_OK,choirTeam,musicList,KP,mateArrow,aiKorbStart,aiHurry,korbFenceMiss,stealPC,fieldK,koK,duelK,get vulnA(){return vulnA;},setLedTime:t=>{ledT=t;for(const L of LED)ledDraw(L,t);},tvShow,cornerZones,get ledK(){return ledK;},applyTeams,LEAGUE,openMenu,menuStart,get menuOpen(){return menuOpen;},setLed,recolorFans,shootDirect,keeperSave,startTipoff,startStop,setupEinwurf,get koHints(){return koHints;},aimAdj,setAimHold:v=>{aimHold=v;},throwAtGoal,bandeKeyGet:()=>bandeKey,bandeWood,zeitStrips,possTeam,aggr,mateReq,aiFinishNow,get ownT(){return ownT;},get mateRequest(){return mateRequest;},HOOP,kc,stealStart,flashAt,updateScoreboard,tkMode,pokeCheck,get camD(){return camD;},setAuto:b=>{autoRed=!!b;},startMatch,swapTeams,keeperTurnover,keeper2,isMatch,redAtt,worldFlip,humanFig,world,get TEAMS(){return TEAMS;},aiFinishChoice,k2Throw,bankPass,setStick:(x,z)=>{stickOv=x===null?null:{x,z};},D,D2,DEFS,defCount,keeperDistribute,startFreiwurf,setCtrl,defTackle,attTackle,defClear,korbMod,korbZones,WZ_R,footBanned,STAM_SEG,snd:()=>({files:sndFiles,loaded:Object.fromEntries(Object.entries(sndBuf).map(([k,v])=>[k,v.map(b=>b?+b.duration.toFixed(2):null)])),pick:(n,s)=>{const bufs=sndBuf[n];return bufs.indexOf(bufs[clamp(Math.round(s*(bufs.length-1)),0,bufs.length-1)])}}),ball,P,keeper,game,gate,stats,settings,keys,update,newAttack,keeperCovers,render:()=>(gfxApply(),gfxFollow(),renderer.render(scene,camera)),camera,
+window.__sp={SHOW,showUpdate,fxUpdate,NF,nfLoad,GOAL_X,get vulnVisible(){return vulnM.visible;},saveGet,saveClear,saveMatchNow,resumeMatch,startGo,get menuPage(){return menuPage;},get startSel(){return startSel;},noRings,adSeq:()=>AD_SEQ?AD_SEQ.map(t=>(t.image&&t.image.src||t.name||'?').split('/').pop()).join(','):'null',adTeamKeys:()=>Object.keys(AD_TX.team).join(','),worldScale:()=>world.scale.x,throwErr,k2Throw,keeperThrow,stealPC,aiSprint,tipFinish,endMatch,htOn,htOpen,htDismiss,startTipoff,get tip(){return game.tip;},cornerSwap,kitPageOpen,kitSet,get kitSel(){return settings.kitSel;},openMenu,menuStart,renderMenu,BADGE_OK,choirTeam,musicList,KP,mateArrow,aiKorbStart,aiHurry,korbFenceMiss,stealPC,fieldK,koK,duelK,get vulnA(){return vulnA;},setLedTime:t=>{ledT=t;for(const L of LED)ledDraw(L,t);},tvShow,cornerZones,get ledK(){return ledK;},applyTeams,LEAGUE,openMenu,menuStart,get menuOpen(){return menuOpen;},setLed,recolorFans,shootDirect,keeperSave,startTipoff,startStop,setupEinwurf,get koHints(){return koHints;},aimAdj,setAimHold:v=>{aimHold=v;},throwAtGoal,bandeKeyGet:()=>bandeKey,bandeWood,zeitStrips,possTeam,aggr,mateReq,aiFinishNow,get ownT(){return ownT;},get mateRequest(){return mateRequest;},HOOP,kc,stealStart,flashAt,updateScoreboard,tkMode,pokeCheck,get camD(){return camD;},setAuto:b=>{autoRed=!!b;},startMatch,swapTeams,keeperTurnover,keeper2,isMatch,redAtt,worldFlip,humanFig,world,get TEAMS(){return TEAMS;},aiFinishChoice,k2Throw,bankPass,setStick:(x,z)=>{stickOv=x===null?null:{x,z};},D,D2,DEFS,defCount,keeperDistribute,startFreiwurf,setCtrl,defTackle,attTackle,defClear,korbMod,korbZones,WZ_R,footBanned,STAM_SEG,snd:()=>({files:sndFiles,loaded:Object.fromEntries(Object.entries(sndBuf).map(([k,v])=>[k,v.map(b=>b?+b.duration.toFixed(2):null)])),pick:(n,s)=>{const bufs=sndBuf[n];return bufs.indexOf(bufs[clamp(Math.round(s*(bufs.length-1)),0,bufs.length-1)])}}),ball,P,keeper,game,gate,stats,settings,keys,update,newAttack,keeperCovers,render:()=>(gfxApply(),gfxFollow(),renderer.render(scene,camera)),camera,
   get points(){return points;},get ctrl(){return ctrl;},get korbFill(){return korbFill;},nets,keeperHome,humanPassPlan,shootDirect,releaseThrow,RED_FROM,CHARGE_TIME,MASTER_TRIM,get master(){return master;}};
 tkMode();
 applyTeams();
