@@ -747,9 +747,15 @@ function arcU(u,sx,sz){if(sx===sz)return u;const N=64,f=a=>Math.hypot(sx*Math.co
 function kitUV(geo,x0,y0,x1,y1,sx=1,sz=1){const p=geo.attributes.position,uv=geo.attributes.uv;let lo=1e9,hi=-1e9;for(let i=0;i<p.count;i++){const y=p.getY(i);if(y<lo)lo=y;if(y>hi)hi=y;}
   const sph=geo.type==='SphereGeometry';for(let i=0;i<p.count;i++){const u=sph?uv.getX(i):arcU(uv.getX(i),sx,sz),v=sph?uv.getY(i):(p.getY(i)-lo)/(hi-lo||1);uv.setXY(i,x0+u*(x1-x0),y0+v*(y1-y0));}uv.needsUpdate=true;}
 // v26: Werbebanden aus Bildern - ads/ads.json = ["bande1.png",...] (Vorlage templates/bande_vorlage.png, 1200×100 = 3 × 400×100, Seitenverhältnis 12:1). Ohne Datei bleiben die Texte.
-const AD_MESH=[];function adLoad(){fetch('ads/ads.json').then(r=>r.ok?r.json():[]).then(l=>{if(!Array.isArray(l)||!l.length)return;
-  const tx=l.map(n=>{const t=new THREE.TextureLoader().load('ads/'+n);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;});
-  AD_MESH.forEach((m,i)=>{m.material.map=tx[i%tx.length];m.material.needsUpdate=true;});}).catch(()=>{});}
+// v30: bande_<teamid>.png gehört zu einem Team -> im Spiel nur die Banden der Heimmannschaft; andere Dateien = neutrale Werbung (nur wenn das Heimteam keine eigene hat)
+const AD_MESH=[],AD_TX={team:{},gen:[]};let AD_SEQ=null;
+function adLoad(){fetch('ads/ads.json').then(r=>r.ok?r.json():[]).then(l=>{if(!Array.isArray(l)||!l.length)return;
+  for(const n of l){const t=new THREE.TextureLoader().load('ads/'+n);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;const m=/^bande_([a-z0-9]+)\./.exec(n);if(m&&LEAGUE[m[1]])AD_TX.team[m[1]]=t;else AD_TX.gen.push(t);}
+  adApply();}).catch(()=>{});}
+function adApply(){if(!AD_MESH.length||(!AD_TX.gen.length&&!Object.keys(AD_TX.team).length))return;
+  const h=typeof TEAMS!=='undefined'&&TEAMS?TEAMS[homeTeam()]:null,a=h?TEAMS[homeTeam()==='R'?'B':'R']:null;
+  const H=h&&AD_TX.team[h.id],G=AD_TX.gen,seq=H?[H]:G;
+  AD_SEQ=seq;AD_MESH.forEach((m,i)=>{if(!m.userData.txt)m.userData.txt=m.material.map;m.material.map=seq.length?seq[i%seq.length]:m.userData.txt;m.material.needsUpdate=true;});}   // ohne Bild: wieder die Text-Banden
 function makeAthlete(color,num,ringColor,opt={}){   // v20: Grafikstil A - gedrehte Profile (Rumpf, Hose, Glieder), Kopf mit Haar/Ohren/Nase/Augen, Schuh mit Sohle; Gelenke wie vorher
   const look=ATH_LOOKS[(athN++)%ATH_LOOKS.length];
   const g=new THREE.Group(),root=new THREE.Group();g.add(root);
@@ -1529,6 +1535,15 @@ function aiFinishNow(p){   // durch und nah am Tor (v. a. wenn der Mitspieler we
 const GEG_WIDE_P=.45;   // v19: Anteil der Laufwege der KI-Gegner, die gezielt Breite/Tiefe suchen
 const FLOW_V=3.9,FLOW_V_CH=2.4,FLOW_WAIT_P=.15,FLOW_WIDE=6.5;
 const FLOW_FRONT_D=3.2;   // v21
+// v30: KI-Ballführer sprintet wie du (gleiche Ausdauerleiste STAM_CFG) - wenn vor ihm Platz ist und er nach vorn will; müde -> höchstens 5,4 m/s.
+// Dadurch gilt der Sprint-Vorteil im Zweikampf (stealPC: schneller Ballführer schwerer zu stellen) auch umgekehrt.
+const AI_SPR_V=7.2,AI_SPR_FREE=3.2,AI_SPR_GOAL=TORRAUM_R+3.5;
+function aiSprint(p,want,dt){const v=Math.hypot(want.x,want.z);let spr=false;
+  if(v>3&&want.x>.5*v&&!p.tired&&!p.aiCharge&&!game.ko&&game.state==='play'&&p.pos.x<GOAL_X-AI_SPR_GOAL){
+    let free=99;for(const X of actDefs()){const dx=X.pos.x-p.pos.x,dz=X.pos.z-p.pos.z;if(dx>-.5)free=Math.min(free,Math.hypot(dx,dz*1.4));}
+    spr=free>AI_SPR_FREE||(p.sprinting&&free>AI_SPR_FREE-1);}
+  p.sprinting=spr;if(spr)want.multiplyScalar(AI_SPR_V*settings.speed*spdK(p)/v);
+  staminaUpdate(p,dt,spr);if(p.tired&&v>5.4*settings.speed)want.multiplyScalar(5.4*settings.speed/v);}
 function aiFlow(p,dt){
   if(p.flowH==null||p.holdT<p.flowH){const M=other(p);p.flowWait=distH(M.pos,new V3(GOAL_X,0,0))>distH(p.pos,new V3(GOAL_X,0,0))+6&&Math.random()<FLOW_WAIT_P*2.5||Math.random()<FLOW_WAIT_P*.4;
     p.flowSide=Math.abs(p.pos.z)>1.5?Math.sign(p.pos.z):(Math.random()<.5?-1:1);}p.flowH=p.holdT;
@@ -1575,6 +1590,7 @@ function aiHolder(p,dt,play){
     if(p.holdT>p.planUntil||p.pos.x>GOAL_X-TORRAUM_R-1.5){p.plan=null;p.decideAt=p.holdT+.15;p.beatCD=p.holdT+.25;p.mdDecT=null;}}
   else if(p.plan==='dribble'){const d=new V3(GOAL_X-5.2-p.pos.x,0,p.pos.z*.6-p.pos.z);if(d.length()>.3)want=d.normalize().multiplyScalar(4.6*settings.speed);if(p.holdT>p.planUntil)p.plan=null;}
   else if(!game.freiwurf&&!game.einwurf&&!game.ko&&ball.hold!=='pickup'&&!(p.aiCharge&&p.aiCharge.kind==='korb'))want=aiFlow(p,dt);   // v19: ohne Plan in Bewegung bleiben (vorher stand er nach der Annahme)
+  aiSprint(p,want,dt);
   moveWith(p,want,dt,7);
   const ack=p.aiCharge&&p.aiCharge.kind;
   if(ack==='wurf')faceTo(p,GOAL_X,0,dt);else if(ack==='korb')faceTo(p,HOOP.x,HOOP.z,dt);else if(p.plan==='dribble'||p.plan==='drive'||p.plan==='beat'||p.plan==='carry'||(Math.hypot(p.vel.x,p.vel.z)>1.5&&!(p.aiCharge&&p.aiCharge.t>p.aiCharge.dur-.15)))faceMove(p,dt);else faceTo(p,H.pos.x,H.pos.z,dt,8);   // v19: läuft er (aiFlow), schaut er in Laufrichtung
@@ -1835,7 +1851,7 @@ function stealPC(S,o){
   if(o.charge||o.pendingThrow)pc+=.12;
   if(o.catchT>0||(ownLast===o&&ownT<.45))pc+=.08;   // v25: gerade erst angenommen
   if(o.jumpT>0)pc-=.2;
-  if(Math.hypot(o.vel.x,o.vel.z)>6)pc-=.08;
+  {const v=Math.hypot(o.vel.x,o.vel.z);if(v>5.8)pc*=lerp(.8,.6,clamp((v-5.8)/1.4,0,1));}   // v30: Ballführer im Sprint deutlich schwerer zu stellen - gilt für dich und die KI gleich
   {const t=new V3(S.pos.x-o.pos.x,0,S.pos.z-o.pos.z).normalize(),fr=t.x*o.face.x+t.z*o.face.z;const cf=S.isDef?Math.max(chaseF(S),spinF(o)):0;if(fr<-.3)pc*=lerp(.45,1.05,cf);else if(fr<.2)pc*=lerp(.8,1.1,cf);}
   if(S.isDef)pc*=1+.3*spinF(o);   // v18: Kreisen -> leichter   // von hinten deutlich schwerer - v17: außer er ist schon lange dran (chaseF)
   if(humS(S))pc*=1.1;
@@ -2264,8 +2280,14 @@ function keeperDistribute(dt){
   }
   if(best&&(best.free>thr||K.holdT>3.2))keeperThrow(best.Y,best.q);   // v13: keine 3-s-Regel mehr - spätestens nach 3,2 s wirft er trotzdem
 }
+// v30: Abwurf über die Mittellinie wird ungenau - je weiter hinter der Mittellinie das Ziel, desto mehr Streuung (seitlich und in der Länge, eher zu weit);
+// läuft der Empfänger dabei schnell nach vorne (Ziel vorgehalten), kommt noch etwas "zu weit" dazu. dir = Spielrichtung (+1: Richtung x>0)
+function throwErr(tgt,dir,Y){const past=Math.max(0,dir*tgt.x);if(past<=0)return 0;const u=Math.min(past/10,1.6);
+  const fw=Y?Math.max(0,dir*Y.vel.x):0,over=clamp((fw-3)/3,0,1)*u;
+  const dz=(Math.random()*2-1)*2.2*u,dl=((Math.random()*1.7-.5)*2.6*u)+Math.random()*3.2*over;
+  tgt.z+=dz;tgt.x+=dir*dl;throwErr.last={past,dz,dl,over};return Math.hypot(dz,dl);}
 function keeperThrow(Y,q){
-  const K=keeper,from=keeperHandPos(),d=distH(from,q);
+  const K=keeper,from=keeperHandPos();q=q.clone();throwErr(q,-1,Y);const d=distH(from,q);
   let lane=1e9;for(const a of P)lane=Math.min(lane,segDistH(a.pos,from,q));
   const flat=d<12&&lane>1.8;
   K.hold=false;K.holdT=0;game.saved=false;game.savedT=0;
@@ -2840,7 +2862,7 @@ let TEAMS={R:mkTeam('metro'),B:mkTeam('vikings')};
 function homeTeam(){return settings.home!==false?'R':'B';}   // im Training: immer dein Team zu Hause
 function redAtt(){return !isMatch()||game.att==='R';}
 function defTeam(){return game.att==='R'?'B':'R';}
-function worldFlip(){return isMatch()&&game.phase!=='shootout'&&(((game.half===2)!==(game.att==='B'))!==!!game.sideSwap);}   // v25: sideSwap = Seitenwahl beim Münzwurf   // v20: Freiwurfschießen - beide Mannschaften aufs obere Tor
+function worldFlip(){return isMatch()&&game.phase!=='shootout'&&!(htOpen.open&&game.state==='over')&&(((game.half===2)!==(game.att==='B'))!==!!game.sideSwap);}   // v25: sideSwap = Seitenwahl beim Münzwurf   // v20: Freiwurfschießen - beide Mannschaften aufs obere Tor   // v30: Halbzeit-/Endanzeige nie gespiegelt (sonst Trikots/Logos spiegelverkehrt)
 function isHumanDef(X){return isMatch()&&!redAtt()&&!autoRed&&DEFS[ctrl]===X;}
 function humanFig(){return isMatch()&&!redAtt()?DEFS[ctrl]:P[ctrl];}
 const numCache={};function numT(n,c='#fff'){const k=n+c;return numCache[k]||(numCache[k]=numTex(n,c));}
@@ -3019,7 +3041,7 @@ function k2HandPos(){return new V3(keeper2.pos.x+.32,1.12,keeper2.pos.z);}
 function k2Best(){const from=k2HandPos();let best=null;for(const Y of P){let free=1e9,lane=1e9;for(const X of actDefs()){if(X.stunT>0)continue;const sd=segDistH(X.pos,from,Y.pos);lane=Math.min(lane,sd);free=Math.min(free,distH(X.pos,Y.pos),sd*1.6);}if(!best||free>best.free)best={Y,free,lane};}return best;}
 function k2Throw(Y,lob){   // Abwurf des eigenen Torwarts (Mensch wählt das Ziel) bzw. des KI-Torwarts
   const K=keeper2,from=k2HandPos();K.hold=false;K.holdT=0;game.kick=false;game.abst=false;
-  const lead=Y.pos.clone().addScaledVector(Y.vel,.5);lead.y=0;const d=distH(from,lead);
+  const lead=Y.pos.clone().addScaledVector(Y.vel,.5);lead.y=0;throwErr(lead,1,Y);const d=distH(from,lead);
   const T=lob?Math.min(.7+.035*d,1.6):.1+d/16,tgt=lead.clone();tgt.y=lob?1.0:1.2;
   release(K,'throwpass',null,Y);
   ball.pos.copy(from);ball.vel.set((tgt.x-from.x)/T,(tgt.y-from.y+.5*G*T*T)/T,(tgt.z-from.z)/T);
@@ -3648,7 +3670,7 @@ function applyTeams(){   // v23: TEAMS aus den Einstellungen bauen; R = dein Tea
   TEAMS=home?{R:th,B:ta}:{R:ta,B:th};
   const L=LEAGUE[H];fieldMain.material.color.setHex(L.field);fieldA1.material.color.setHex(L.area);fieldA2.material.color.setHex(L.area);lineMat.color.setHex(L.line);setLed(!!L.led);
   for(const t of ['R','B']){const T=TEAMS[t];let c=T.c;if(colDist(c,BANDE_COL.free[0])<70||colDist(c,BANDE_COL.def[0])<40)c=lum(T.acc)<.5?T.acc:shade(c,.55);BANDE_COL[t]=[c,shade(c,.55)];}
-  recolorFans();sbStyle();applyLooks();if(typeof musicSwitch==='function')musicSwitch();}
+  recolorFans();sbStyle();applyLooks();adApply();if(typeof musicSwitch==='function')musicSwitch();}
 // v26: Trikotwahl - Vorschlag: Heim alles Heim, Gast alles Heim bzw. Auswärts bei ähnlichen Farben; gilt, solange die Paarung gleich bleibt
 const okC=c=>/^[HA]{3}$/.test(c||'');
 function kitDefault(H,A){const h=mkTeam(H,false,'HHH'),L=LEAGUE[A],clash=colDist(L.shirt,h.c)<120||(L.stripe&&colDist(L.stripe,h.c)<120);return {H:'HHH',A:clash?'AAA':'HHH'};}
@@ -3748,7 +3770,7 @@ let choirChk=0;
 function fxUpdate(dt){ledT+=dt;mateArrow();if((choirChk+=dt)>.5){choirChk=0;musicSwitch();}   // v25: Wechsel in die Chor-Phase (und zurück) automatisch
   if(ledOn)LED_U.uLedT.value=ledT;   // v28: nur noch eine Zahl an den Shader
   if(menuOpen){menuCamT+=dt;const a=menuCamT*.06;camera.position.set(Math.cos(a)*30,13+2*Math.sin(menuCamT*.1),Math.sin(a)*22);camera.lookAt(0,0,0);updateStadium(dt);}}
-window.__sp={tipFinish,endMatch,htOn,htOpen,htDismiss,startTipoff,get tip(){return game.tip;},cornerSwap,kitPageOpen,kitSet,get kitSel(){return settings.kitSel;},openMenu,menuStart,renderMenu,BADGE_OK,choirTeam,musicList,KP,mateArrow,aiKorbStart,aiHurry,korbFenceMiss,stealPC,fieldK,koK,duelK,get vulnA(){return vulnA;},setLedTime:t=>{ledT=t;for(const L of LED)ledDraw(L,t);},tvShow,cornerZones,get ledK(){return ledK;},applyTeams,LEAGUE,openMenu,menuStart,get menuOpen(){return menuOpen;},setLed,recolorFans,shootDirect,keeperSave,startTipoff,startStop,setupEinwurf,get koHints(){return koHints;},aimAdj,setAimHold:v=>{aimHold=v;},throwAtGoal,bandeKeyGet:()=>bandeKey,bandeWood,zeitStrips,possTeam,aggr,mateReq,aiFinishNow,get ownT(){return ownT;},get mateRequest(){return mateRequest;},HOOP,kc,stealStart,flashAt,updateScoreboard,tkMode,pokeCheck,get camD(){return camD;},setAuto:b=>{autoRed=!!b;},startMatch,swapTeams,keeperTurnover,keeper2,isMatch,redAtt,worldFlip,humanFig,world,get TEAMS(){return TEAMS;},aiFinishChoice,k2Throw,bankPass,setStick:(x,z)=>{stickOv=x===null?null:{x,z};},D,D2,DEFS,defCount,keeperDistribute,startFreiwurf,setCtrl,defTackle,attTackle,defClear,korbMod,korbZones,WZ_R,footBanned,STAM_SEG,snd:()=>({files:sndFiles,loaded:Object.fromEntries(Object.entries(sndBuf).map(([k,v])=>[k,v.map(b=>b?+b.duration.toFixed(2):null)])),pick:(n,s)=>{const bufs=sndBuf[n];return bufs.indexOf(bufs[clamp(Math.round(s*(bufs.length-1)),0,bufs.length-1)])}}),ball,P,keeper,game,gate,stats,settings,keys,update,newAttack,keeperCovers,render:()=>renderer.render(scene,camera),camera,
+window.__sp={adSeq:()=>AD_SEQ?AD_SEQ.map(t=>(t.image&&t.image.src||t.name||'?').split('/').pop()).join(','):'null',adTeamKeys:()=>Object.keys(AD_TX.team).join(','),worldScale:()=>world.scale.x,throwErr,k2Throw,keeperThrow,stealPC,aiSprint,tipFinish,endMatch,htOn,htOpen,htDismiss,startTipoff,get tip(){return game.tip;},cornerSwap,kitPageOpen,kitSet,get kitSel(){return settings.kitSel;},openMenu,menuStart,renderMenu,BADGE_OK,choirTeam,musicList,KP,mateArrow,aiKorbStart,aiHurry,korbFenceMiss,stealPC,fieldK,koK,duelK,get vulnA(){return vulnA;},setLedTime:t=>{ledT=t;for(const L of LED)ledDraw(L,t);},tvShow,cornerZones,get ledK(){return ledK;},applyTeams,LEAGUE,openMenu,menuStart,get menuOpen(){return menuOpen;},setLed,recolorFans,shootDirect,keeperSave,startTipoff,startStop,setupEinwurf,get koHints(){return koHints;},aimAdj,setAimHold:v=>{aimHold=v;},throwAtGoal,bandeKeyGet:()=>bandeKey,bandeWood,zeitStrips,possTeam,aggr,mateReq,aiFinishNow,get ownT(){return ownT;},get mateRequest(){return mateRequest;},HOOP,kc,stealStart,flashAt,updateScoreboard,tkMode,pokeCheck,get camD(){return camD;},setAuto:b=>{autoRed=!!b;},startMatch,swapTeams,keeperTurnover,keeper2,isMatch,redAtt,worldFlip,humanFig,world,get TEAMS(){return TEAMS;},aiFinishChoice,k2Throw,bankPass,setStick:(x,z)=>{stickOv=x===null?null:{x,z};},D,D2,DEFS,defCount,keeperDistribute,startFreiwurf,setCtrl,defTackle,attTackle,defClear,korbMod,korbZones,WZ_R,footBanned,STAM_SEG,snd:()=>({files:sndFiles,loaded:Object.fromEntries(Object.entries(sndBuf).map(([k,v])=>[k,v.map(b=>b?+b.duration.toFixed(2):null)])),pick:(n,s)=>{const bufs=sndBuf[n];return bufs.indexOf(bufs[clamp(Math.round(s*(bufs.length-1)),0,bufs.length-1)])}}),ball,P,keeper,game,gate,stats,settings,keys,update,newAttack,keeperCovers,render:()=>renderer.render(scene,camera),camera,
   get points(){return points;},get ctrl(){return ctrl;},get korbFill(){return korbFill;},nets,keeperHome,humanPassPlan,shootDirect,releaseThrow,RED_FROM,CHARGE_TIME,MASTER_TRIM,get master(){return master;}};
 tkMode();
 applyTeams();
