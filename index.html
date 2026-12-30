@@ -2,9 +2,11 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Sportspiel – Stufe A</title>
+<title>Hafoba</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,800;1,900&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#0d1b2a;font-family:system-ui,"Segoe UI",Arial,sans-serif;color:#fff}
   canvas{display:block}
@@ -197,6 +199,92 @@
   #settings .row{display:flex;justify-content:space-between;gap:24px;padding:6px 10px;border-radius:6px}
   #settings .row.sel{background:rgba(120,190,255,.28)}
   #settings .hint{opacity:.7;font-size:13px;margin-top:12px;line-height:1.5}
+  /* ===== v40: Hafoba - modernes Menü-Design ===== */
+  :root{--hfA:#7cffb2;--hfB:#3ec6ff;--hfG:linear-gradient(100deg,#7cffb2,#3ec6ff);--hfBg:rgba(10,16,28,.72);--hfLine:rgba(255,255,255,.08)}
+  #menu{background:radial-gradient(ellipse 120% 90% at 50% 40%,rgba(4,8,16,.35),rgba(3,6,12,.92));backdrop-filter:blur(3px) saturate(1.1);font-family:'Barlow','Segoe UI',system-ui,sans-serif}
+  #menu .box{position:relative;width:min(800px,94vw);background:linear-gradient(160deg,rgba(22,32,52,.82),rgba(8,12,22,.9));border:1px solid var(--hfLine);border-radius:22px;padding:26px 30px 20px;
+    box-shadow:0 30px 80px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.07);max-height:96vh;overflow:hidden auto;scrollbar-width:none;animation:hfIn .35s cubic-bezier(.2,.8,.2,1)}
+  #menu .box:before{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:var(--hfG)}
+  #menu .box:after{content:'';position:absolute;right:-120px;top:-140px;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle,rgba(62,198,255,.13),transparent 65%);pointer-events:none}
+  @keyframes hfIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+  #menu .brand,#settings .brand{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:13px;letter-spacing:5px;background:var(--hfG);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:-2px}
+  #menu h1{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:900;font-size:42px;letter-spacing:1.5px;line-height:1;margin:0 0 6px;text-transform:uppercase}
+  #menu .sub{opacity:.55;font-size:13px;letter-spacing:.5px;margin-bottom:16px}
+  #menu .row{position:relative;display:flex;justify-content:space-between;align-items:center;padding:11px 16px;margin:5px 0;border-radius:12px;font-size:16px;font-weight:600;cursor:pointer;
+    background:rgba(255,255,255,.035);border:1px solid var(--hfLine);transition:background .15s,border-color .15s,transform .15s,box-shadow .15s}
+  #menu .row:hover{background:rgba(255,255,255,.07)}
+  #menu .row.sel{background:linear-gradient(90deg,rgba(124,255,178,.16),rgba(62,198,255,.08));border-color:rgba(124,255,178,.55);box-shadow:0 0 0 1px rgba(124,255,178,.25),0 8px 24px rgba(0,0,0,.35);transform:translateX(3px)}
+  #menu .row.sel:before{content:'';position:absolute;left:-1px;top:8px;bottom:8px;width:4px;border-radius:3px;background:var(--hfG)}
+  #menu .row .v{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:18px;letter-spacing:.5px}
+  #menu .row.go,#menu .row.go:hover{justify-content:center;font-family:'Barlow Condensed',sans-serif;font-style:italic;font-size:24px;font-weight:900;letter-spacing:3px;margin-top:12px;padding:12px;color:#06121a;
+    background:var(--hfG);border:none;box-shadow:0 8px 26px rgba(62,198,255,.25)}
+  #menu .row.go.sel{background:var(--hfG);transform:scale(1.015);box-shadow:0 0 0 3px rgba(255,255,255,.85),0 10px 34px rgba(124,255,178,.45)}
+  #menu .row.go.sel:before{display:none}
+  #menu .row.go span{color:#06121a!important}
+  #menu .hint{opacity:.4;font-size:11.5px;letter-spacing:.4px;text-align:center;margin-top:14px}
+  /* Hauptmenü */
+  #menu .hflogo{display:flex;align-items:center;gap:16px;margin:2px 0 8px}
+  #menu .hfmark{width:62px;height:62px;filter:drop-shadow(0 0 14px rgba(124,255,178,.35))}#menu .hfmark svg{width:100%;height:100%}
+  #menu .hfname{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:900;font-size:64px;line-height:.9;letter-spacing:2px;background:linear-gradient(180deg,#fff 30%,#b8d8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  #menu .hftag{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:14px;letter-spacing:5px;opacity:.75;display:flex;align-items:center;gap:9px;margin-top:4px}
+  #menu .hftag i{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--hfA)}
+  #menu .start{display:flex;flex-direction:column;gap:2px;margin:18px 0 4px;max-width:none}
+  #menu .srow{flex-direction:row;justify-content:flex-start;align-items:center;gap:16px;padding:12px 18px;border-left:1px solid var(--hfLine)}
+  #menu .srow .sic{flex:none;width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.06);color:#cfe3ff;transition:all .15s}
+  #menu .srow .sic svg{width:22px;height:22px}
+  #menu .srow.sel .sic{background:var(--hfG);color:#06121a;box-shadow:0 4px 16px rgba(124,255,178,.35)}
+  #menu .srow .stx{flex:1;display:flex;flex-direction:column;min-width:0}
+  #menu .srow .st1{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:24px;letter-spacing:1px;line-height:1.05;text-transform:uppercase}
+  #menu .srow .st2{font-size:12.5px;opacity:.55;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #menu .srow .sarr{font-size:28px;opacity:.25;font-weight:300;transition:all .15s}
+  #menu .srow.sel .sarr{opacity:1;color:var(--hfA);transform:translateX(3px)}
+  #menu .srow.sel{border-left-color:rgba(124,255,178,.55)}
+  #menu .srow.off{opacity:.35}
+  #menu .srow.off em{background:rgba(255,255,255,.12);border-radius:20px;padding:2px 8px;font-family:'Barlow',sans-serif;font-size:10px;font-weight:700}
+  #menu .srow.res{background:linear-gradient(90deg,rgba(255,211,74,.12),rgba(255,255,255,.03));border-color:rgba(255,211,74,.3)}
+  #menu .srow.res .sic{color:#ffd34a}
+  #menu .srow.res.sel{background:linear-gradient(90deg,rgba(255,211,74,.26),rgba(255,211,74,.06));border-color:rgba(255,211,74,.75)}
+  #menu .srow.res.sel .sic{background:linear-gradient(100deg,#ffe27a,#ffb62e)}
+  #menu .srow.res.sel:before{background:linear-gradient(#ffe27a,#ffb62e)}
+  /* Teamwahl */
+  #menu .vs{gap:14px;margin:6px 0 10px}
+  #menu .card{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid var(--hfLine);border-radius:16px;padding:14px 12px}
+  #menu .card .muted{font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:4px!important}
+  #menu .tn{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:24px;letter-spacing:1px;text-transform:uppercase}
+  #menu .vsx{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:900;font-size:30px;opacity:1;background:var(--hfG);-webkit-background-clip:text;background-clip:text;color:transparent}
+  /* Trikots */
+  #menu .kfig,#menu .kfig svg{height:118px}#menu .ko{height:56px}#menu .ko svg{max-height:38px}#menu .kits{margin:6px 0 4px}#menu .kcol{padding:8px 12px}
+  #menu .kcol{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015));border:1px solid var(--hfLine);border-radius:16px}
+  #menu .kt{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:22px;text-transform:uppercase}
+  #menu .krow{border:1px solid transparent;margin:3px 0}
+  #menu .krow.sel{background:rgba(124,255,178,.08);border-color:rgba(124,255,178,.4)}
+  #menu .ko{border:1px solid var(--hfLine);border-radius:10px;background:rgba(255,255,255,.02)}
+  #menu .ko.on{border-color:var(--hfA);background:rgba(124,255,178,.12);box-shadow:0 0 12px rgba(124,255,178,.2)}
+  /* Turnier */
+  #menu .tree+.start{margin:8px auto 0!important;max-width:440px!important}#menu .tree{margin:6px 0 2px}#menu .tms{gap:6px}
+  #menu .tree+.start .row{padding:8px 14px;margin:3px 0}#menu .tree+.start .row.go{padding:10px}
+  #menu .th{font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:4px;font-size:13px}
+  #menu .tm{background:rgba(255,255,255,.045);border:1px solid var(--hfLine);border-radius:11px}
+  #menu .tm.cur{border-color:#ffd34a;box-shadow:0 0 18px rgba(255,211,74,.3)}
+  #menu .tt{font-weight:600}#menu .tt .sc{font-family:'Barlow Condensed',sans-serif;font-size:17px}
+  #menu .tnext{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:20px;letter-spacing:.5px}
+  #menu .tc1{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:900;font-size:44px;letter-spacing:2px}
+  #menu .tc2{font-family:'Barlow Condensed',sans-serif;font-size:22px;text-transform:uppercase}
+  /* Einstellungen */
+  #settings{font-family:'Barlow','Segoe UI',sans-serif;min-width:min(560px,94vw);max-height:92vh;overflow:auto;padding:22px 26px 16px;border-radius:20px;border:1px solid var(--hfLine);
+    background:linear-gradient(160deg,rgba(22,32,52,.94),rgba(8,12,22,.96));box-shadow:0 30px 80px rgba(0,0,0,.65);backdrop-filter:blur(6px)}
+  #settings:before{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:var(--hfG);border-radius:20px 20px 0 0}
+  #settings h2{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:900;font-size:30px;letter-spacing:1px;margin:0 0 8px}
+  body.setopen #menu .box{filter:blur(4px) brightness(.6)}
+  #settings .srows{display:flex;flex-direction:column;gap:2px}
+  #settings .row{position:relative;padding:3px 12px;border-radius:8px;font-size:14px;font-weight:500;border:1px solid transparent}
+  #settings .row:nth-child(odd){background:rgba(255,255,255,.025)}
+  #settings .row.sel{background:linear-gradient(90deg,rgba(124,255,178,.16),rgba(62,198,255,.06));border-color:rgba(124,255,178,.5)}
+  #settings .row.sel:before{content:'';position:absolute;left:-1px;top:5px;bottom:5px;width:3px;border-radius:2px;background:var(--hfG)}
+  #settings .row .v{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;letter-spacing:.3px}
+  #settings .row .v b{color:var(--hfA);opacity:.0;font-weight:700;padding:0 3px}
+  #settings .row.sel .v b{opacity:1}
+  #settings .hint{opacity:.4;font-size:11.5px;text-align:center}
 </style>
 </head>
 <body>
@@ -1183,10 +1271,10 @@ const pressed=n=>inp[n]&&!prev[n];
 // ================= Einstellungen-Menü =================
 let settingsOpen=false,selIdx=0;
 function renderSettings(){
-  settingsEl.innerHTML='<h2>Einstellungen</h2>'+SDEF.map((d,i)=>`<div class="row${i===selIdx?' sel':''}"><span>${d.label}</span><span>${d.action?d.fmt():'◀ '+d.fmt(settings[d.k])+' ▶'}</span></div>`).join('')+
+  settingsEl.innerHTML='<div class="brand">HAFOBA</div><h2>EINSTELLUNGEN</h2><div class="srows">'+SDEF.map((d,i)=>`<div class="row${i===selIdx?' sel':''}"><span>${d.label}</span><span class="v">${d.action?d.fmt():'<b>‹</b> '+d.fmt(settings[d.k])+' <b>›</b>'}</span></div>`).join('')+'</div>'+
   '<div class="hint">Steuerkreuz ↑↓ wählen, ←→ ändern · Options oder ○ schließen<br>Tastatur: Pfeiltasten, Esc · Werte werden gespeichert</div>';
 }
-function toggleSettings(){settingsOpen=!settingsOpen;settingsEl.style.display=settingsOpen?'block':'none';if(settingsOpen)renderSettings();
+function toggleSettings(){settingsOpen=!settingsOpen;settingsEl.style.display=settingsOpen?'block':'none';document.body.classList.toggle('setopen',settingsOpen);if(settingsOpen)renderSettings();
   if(settingsOpen&&isMatch()){padEl.style.display='';padEl.innerHTML=(padName?'🎮 '+(/dualsense|054c/i.test(padName)?'DualSense':'Controller')+' verbunden':'Kein Controller erkannt – drück eine Taste am Controller (oder Tastatur)');lastPadTxt='#';}}   // v14: Controller-Status nur im Menü
 function handleSettings(){
   let changed=false;
@@ -3824,7 +3912,7 @@ const stadium=new THREE.Group();scene.add(stadium);
  stadium.userData.crowd={IB,IL,IH,IA,IC};
  // Werbebanden (LED) an den Längsseiten, Text gut lesbar
  const adTex=(txt,bg,fg)=>{const c=document.createElement('canvas');c.width=1200;c.height=100;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,1200,100);x.fillStyle=fg;x.font='bold 46px Arial';x.textAlign='center';x.textBaseline='middle';for(let k=0;k<3;k++)x.fillText(txt,200+k*400,53,380);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;};
- const ads=[['SPORTSPIEL','#0b2a4a','#7CFFB2'],['FUSS · HAND · KORB','#4a0b0b','#ffffff'],['3 GEGEN 3','#111','#FFB347'],['TOR · VOLLEY · KORB','#0b3a22','#ffffff']];
+ const ads=[['HAFOBA','#0b2a4a','#7CFFB2'],['FUSS · HAND · KORB','#4a0b0b','#ffffff'],['3 GEGEN 3','#111','#FFB347'],['TOR · VOLLEY · KORB','#0b3a22','#ffffff']];
  const adZ=FZ+2.2,AD_H=.85,segL=AD_H*12+.15,adN=Math.ceil(2*AREA_X1/segL),adX0=-adN*segL/2;   // v29: Bandenbild 12:1 (1200×100 = 3 × 400×100) -> Fläche 10,2 × 0,85 m, 6 Stück je Seite, mittig
  for(const sg of [-1,1])for(let i=0;i<adN;i++){const a=ads[(i+(sg>0?1:0))%ads.length];const m=new THREE.Mesh(new THREE.PlaneGeometry(segL-.15,AD_H),new THREE.MeshBasicMaterial({map:adTex(...a),toneMapped:false}));AD_MESH.push(m);
    m.position.set(adX0+segL/2+i*segL,.5,sg*adZ);m.rotation.y=sg>0?Math.PI:0;stadium.add(m);
@@ -3931,10 +4019,16 @@ const MENU_ROWS=['team','opp','home','go','back'];let menuPage=0,kitSel=0;let me
 const START_ROWS=[{k:'resume',t:'Spiel fortsetzen'},{k:'quick',t:'Schnelles Spiel',s:'2 gegen 2 + Torwart · 2 × 3 min'},{k:'season',t:'Saison',s:'kommt bald',off:true},
   {k:'tour',t:'Turnier',s:'8 Teams · Auslosung · Viertelfinale, Halbfinale, Finale'},{k:'train',t:'Training',s:'freies Üben ohne Uhr'},{k:'set',t:'Einstellungen',s:'Options / Esc'}];
 let startSel=1;
+// v40: Hafoba-Logo und Symbole im Hauptmenü
+function hfLogo(){return `<div class="hflogo"><div class="hfmark"><svg viewBox="0 0 64 64"><defs><linearGradient id="hfg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cffb2"/><stop offset="1" stop-color="#3ec6ff"/></linearGradient></defs><circle cx="32" cy="32" r="27" fill="none" stroke="url(#hfg)" stroke-width="5"/><path d="M14 22 Q32 34 50 22 M14 42 Q32 30 50 42 M32 5 V59" fill="none" stroke="url(#hfg)" stroke-width="3.5" stroke-linecap="round"/></svg></div><div><div class="hfname">HAFOBA</div><div class="hftag">FUSS <i></i> HAND <i></i> KORB</div></div></div>`;}
+const MIC=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const MICON={resume:MIC('<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor"/>'),quick:MIC('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'),season:MIC('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
+  tour:MIC('<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8M9 18h6"/>'),train:MIC('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>'),
+  set:MIC('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>')};
 const startRows=()=>START_ROWS.filter(r=>r.k!=='resume'||saveGet());
 function renderStart(){const rows=startRows(),sv=saveGet();if(startSel>=rows.length)startSel=rows.length-1;if(rows[startSel].off)startSel=rows.findIndex(r=>!r.off);
   const sub=r=>r.k==='tour'?tourSub():r.k==='resume'&&sv?`${(LEAGUE[sv.team]||{}).name||sv.team} ${sv.score.R} : ${sv.score.B} ${(LEAGUE[sv.opp]||{}).name||sv.opp} · ${sv.phase==='pause'?'Halbzeit':sv.half+'. Halbzeit · '+clockTxt(sv.clock-(sv.half===1?MATCH_T/2:0))}`:r.s||'';
-  $('menuBox').innerHTML=`<h1>SPORTSPIEL</h1><div class="sub">Fuß · Hand · Korb</div><div class="start">`+rows.map((r,i)=>`<div class="row srow${i===startSel?' sel':''}${r.off?' off':''}${r.k==='resume'?' res':''}" data-i="${i}"><span class="st1">${r.t}${r.off?' <em>bald</em>':''}</span><span class="st2">${sub(r)}</span></div>`).join('')+
+  $('menuBox').innerHTML=`${hfLogo()}<div class="start">`+rows.map((r,i)=>`<div class="row srow${i===startSel?' sel':''}${r.off?' off':''}${r.k==='resume'?' res':''}" data-i="${i}"><span class="sic">${MICON[r.k]||''}</span><span class="stx"><span class="st1">${r.t}${r.off?' <em>bald</em>':''}</span><span class="st2">${sub(r)}</span></span><span class="sarr">›</span></div>`).join('')+
     `</div><div class="hint">↑↓ wählen · X / Enter auswählen · Tastatur: Pfeiltasten, Enter, Esc</div>`;
   $('menuBox').querySelectorAll('.srow').forEach(el=>el.onclick=()=>{startSel=+el.dataset.i;startGo();});}
 function startGo(k){const rows=startRows();k=k||rows[startSel].k;const r=START_ROWS.find(x=>x.k===k);if(!r||r.off){sfx&&sfx('tick');return;}
@@ -3955,7 +4049,7 @@ function teamCard(id,lbl){const L=LEAGUE[id],c=L.shirt,bc=L.stripe||L.acc;
 function renderMenu(){if(menuPage===-1){renderStart();return;}if(menuPage===2||menuPage===3){renderTour();return;}if(menuPage===1){renderKitMenu();return;}const S=settings,tm=LEAGUE[S.team]?S.team:'metro',op=LEAGUE[S.opp]?S.opp:'vikings';
   const val={mode:S.mode==='spiel'?'Spiel (2 × 3 min)':'Training',team:LEAGUE[tm].name,opp:LEAGUE[op].name,home:S.home!==false?'Heim':'Auswärts',kit:kitName(/^[HA]{3}$/.test(S.kit||'')?S.kit:'HHH')};
   const lab={mode:'Modus',team:'Dein Team',opp:'Gegner',home:'Spielort',kit:'Trikot / Hose / Stutzen'};
-  $('menuBox').innerHTML=`<h1>SPORTSPIEL</h1><div class="sub">Fuß · Hand · Korb</div><div class="vs">${teamCard(S.home!==false?tm:op,'HEIM')}<div class="vsx">VS</div>${teamCard(S.home!==false?op:tm,'AUSWÄRTS')}</div>`+
+  $('menuBox').innerHTML=`<div class="brand">HAFOBA</div><h1>${S.mode==='training'?'TRAINING':'SCHNELLES SPIEL'}</h1><div class="sub">Teams wählen</div><div class="vs">${teamCard(S.home!==false?tm:op,'HEIM')}<div class="vsx">VS</div>${teamCard(S.home!==false?op:tm,'AUSWÄRTS')}</div>`+
     MENU_ROWS.map((k,i)=>k==='go'?`<div class="row go${i===menuSel?' sel':''}" data-i="${i}">WEITER ▶ <span style="font-size:13px;opacity:.7;letter-spacing:1px">Trikots</span></div>`:k==='back'?`<div class="row${i===menuSel?' sel':''}" data-i="${i}" style="justify-content:center">◀ Zurück zum Hauptmenü</div>`:
       `<div class="row${i===menuSel?' sel':''}" data-i="${i}"><span>${lab[k]}</span><span class="v">◀ ${val[k]} ▶</span></div>`).join('')+
     `<div class="hint">${S.mode==='spiel'?'SCHNELLES SPIEL':'TRAINING'} · ↑↓ wählen · ←→ ändern · X / Enter weiter zu den Trikots · ○ / Backspace zurück</div>`;
@@ -4011,7 +4105,7 @@ function renderKitMenu(){const S=settings,{H,A}=kitTeams(),kc=kitChoice(H,A);S.k
       return `<div class="krow${ri===kitSel?' sel':''}" data-r="${ri}"><span class="kl">${KPART[j]}</span>${opt('H')}${opt('A')}</div>`;}).join('');
     return `<div class="kcol"><div class="muted" style="font-size:12px;letter-spacing:2px;opacity:.6">${side==='H'?'HEIM':'AUSWÄRTS'}</div><div class="kt">${(badgeLoad(id),BADGE_OK[id])?`<img src="${badgeURL(id)}" alt="">`:''}${L.name}</div><div class="kfig">${kitSVG(id,cmb,120)}</div>${rows}</div>`;};
   const warn=kitClash(kc,H,A)?`<div class="kwarn">Achtung: Die Trikots sind sich sehr ähnlich.</div>`:'';
-  $('menuBox').innerHTML=`<h1>TRIKOTS</h1><div class="sub">${kitTour?'Turnier · ':''}${LEAGUE[H].name} gegen ${LEAGUE[A].name}</div><div class="kits">${col('H',H)}${col('A',A)}</div>${warn}`+
+  $('menuBox').innerHTML=`<div class="brand">HAFOBA</div><h1>TRIKOTS</h1><div class="sub">${kitTour?'Turnier · ':''}${LEAGUE[H].name} gegen ${LEAGUE[A].name}</div><div class="kits">${col('H',H)}${col('A',A)}</div>${warn}`+
     `<div class="row go${kitSel===6?' sel':''}" data-r="6">▶ START</div><div class="row${kitSel===7?' sel':''}" data-r="7" style="justify-content:center">${kitTour?'◀ Zurück zum Turnier':'◀ Zurück zu den Teams'}</div>`+
     `<div class="hint">↑↓ wählen · ←→ Heim / Auswärts · X / Enter starten · ○ / Esc zurück</div>`;
   $('menuBox').querySelectorAll('[data-r]').forEach(el=>el.onclick=ev=>{ev.stopPropagation();const r=+el.dataset.r;kitSel=r;
@@ -4064,10 +4158,10 @@ function tourRows(){const t=tourGet();if(!t)return [];if(t.champ||t.out)return [
 const tourBadge=(id,s=26)=>BADGE_OK[id]?`<img src="${badgeURL(id)}" alt="" style="width:${s}px;height:${s}px;object-fit:contain">`:`<span style="display:inline-flex;width:${s}px;height:${s}px;border-radius:50%;background:${hex(LEAGUE[id].shirt)};align-items:center;justify-content:center;font-size:${s*.38}px;font-weight:900;color:${lum(LEAGUE[id].shirt)>.55?'#15171c':'#fff'}">${LEAGUE[id].short.slice(0,2)}</span>`;
 function tourCup(w){return `<svg viewBox="0 0 120 140" width="${w}" height="${w*1.17}"><defs><linearGradient id="cupG" x1="0" x2="1"><stop offset="0" stop-color="#8a6a12"/><stop offset=".45" stop-color="#ffe27a"/><stop offset="1" stop-color="#b08a1e"/></linearGradient></defs>
   <path d="M30 14 H90 V40 Q90 78 60 86 Q30 78 30 40 Z" fill="url(#cupG)" stroke="#5a440a" stroke-width="2"/><path d="M30 22 Q10 22 12 42 Q14 60 34 62" fill="none" stroke="url(#cupG)" stroke-width="7"/><path d="M90 22 Q110 22 108 42 Q106 60 86 62" fill="none" stroke="url(#cupG)" stroke-width="7"/>
-  <rect x="54" y="86" width="12" height="20" fill="url(#cupG)"/><rect x="36" y="106" width="48" height="10" rx="2" fill="url(#cupG)"/><rect x="30" y="116" width="60" height="16" rx="3" fill="#3a2a10" stroke="#8a6a12"/><text x="60" y="128" text-anchor="middle" font-size="9" font-weight="900" fill="#ffd34a" font-family="Segoe UI,sans-serif">SPORTSPIEL CUP</text></svg>`;}
+  <rect x="54" y="86" width="12" height="20" fill="url(#cupG)"/><rect x="36" y="106" width="48" height="10" rx="2" fill="url(#cupG)"/><rect x="30" y="116" width="60" height="16" rx="3" fill="#3a2a10" stroke="#8a6a12"/><text x="60" y="128" text-anchor="middle" font-size="9" font-weight="900" fill="#ffd34a" font-family="Segoe UI,sans-serif">HAFOBA CUP</text></svg>`;}
 function renderTour(){const box=$('menuBox');
   if(menuPage===2){const id=LEAGUE_IDS[tourSel];
-    box.innerHTML=`<h1>TURNIER</h1><div class="sub">8 Teams · K.-o.-System · wähle dein Team, dann wird ausgelost</div><div class="vs" style="max-width:340px;margin:14px auto 6px">${teamCard(id,'DEIN TEAM')}</div>`+
+    box.innerHTML=`<div class="brand">HAFOBA</div><h1>CUP</h1><div class="sub">8 Teams · K.-o.-System · wähle dein Team, dann wird ausgelost</div><div class="vs" style="max-width:340px;margin:14px auto 6px">${teamCard(id,'DEIN TEAM')}</div>`+
       `<div class="row sel" data-k="team" style="max-width:420px;margin:0 auto"><span>Dein Team</span><span class="v">◀ ${LEAGUE[id].name} ▶</span></div>`+
       `<div class="row go${tourRow===0?' sel':''}" data-k="draw" style="max-width:420px;margin:8px auto 0">AUSLOSEN ▶</div>`+
       `<div class="row" data-k="back" style="max-width:420px;margin:4px auto 0;justify-content:center">◀ Zurück</div><div class="hint">←→ Team · X / Enter auslosen · ○ / Backspace zurück</div>`;
@@ -4084,7 +4178,7 @@ function renderTour(){const box=$('menuBox');
   else if(t.out)head=`<div class="tnext" style="color:#ff9b9b">${L.name} ist ausgeschieden</div>`;
   else if(nx&&tourDraw>=8){const op=nx.g.a===t.me?nx.g.b:nx.g.a;head=`<div class="tnext">${TOUR_RND[nx.ri]}: ${tourBadge(t.me,30)} ${L.name} <span style="opacity:.55">gegen</span> ${tourBadge(op,30)} ${LEAGUE[op].name} <span style="opacity:.55;font-size:13px">· ${nx.g.a===t.me?'Heimspiel':'Auswärts'}</span></div>`;}
   else head=`<div class="tnext">Auslosung läuft …</div>`;
-  box.innerHTML=`<h1>TURNIER</h1><div class="sub">Sportspiel Cup · 8 Teams</div>${head}<div class="tree">${col(0)}${col(1)}${col(2)}</div>`+
+  box.innerHTML=`<div class="brand">HAFOBA</div><h1>CUP</h1><div class="sub">Turnier · 8 Teams</div>${head}<div class="tree">${col(0)}${col(1)}${col(2)}</div>`+
     `<div class="start" style="max-width:420px;margin-top:10px">`+rows.map((r,i)=>`<div class="row${r.k==='play'||r.k==='new'?' go':''}${i===tourRow?' sel':''}" data-i="${i}" style="justify-content:center">${r.t}</div>`).join('')+`</div>`+
     `<div class="hint">↑↓ wählen · X / Enter bestätigen · ○ / Backspace Hauptmenü</div>`;
   box.querySelectorAll('.start .row').forEach(el=>el.onclick=()=>{tourRow=+el.dataset.i;tourAct();});
@@ -4177,7 +4271,7 @@ let choirChk=0;
 function fxUpdate(dt){ledT+=dt;mateArrow();showUpdate(dt);ambUpdate(dt);if((choirChk+=dt)>.5){choirChk=0;musicSwitch();}   // v25: Wechsel in die Chor-Phase (und zurück) automatisch
   if(ledOn)LED_U.uLedT.value=ledT;   // v28: nur noch eine Zahl an den Shader
   if(menuOpen){menuCamT+=dt;const a=menuCamT*.06;camera.position.set(Math.cos(a)*30,13+2*Math.sin(menuCamT*.1),Math.sin(a)*22);camera.lookAt(0,0,0);updateStadium(dt);}}
-window.__sp={aiSide,teamOf,tourGet,tourPut,tourNew,tourPlay,tourRecord,tourAdvance,tourSim,tourOpen,tourAct,get tourRow(){return tourRow;},set tourRow(v){tourRow=v;},get tourDraw(){return tourDraw;},renderMenu,openMenu,endMatch,htDismiss,get menuOpen(){return menuOpen;},SHOW,AMB,ambTarget,showUpdate,fxUpdate,NF,nfLoad,GOAL_X,get vulnVisible(){return vulnM.visible;},saveGet,saveClear,saveMatchNow,resumeMatch,startGo,get menuPage(){return menuPage;},get startSel(){return startSel;},noRings,adSeq:()=>AD_SEQ?AD_SEQ.map(t=>(t.image&&t.image.src||t.name||'?').split('/').pop()).join(','):'null',adTeamKeys:()=>Object.keys(AD_TX.team).join(','),worldScale:()=>world.scale.x,throwErr,k2Throw,keeperThrow,stealPC,aiSprint,tipFinish,endMatch,htOn,htOpen,htDismiss,startTipoff,get tip(){return game.tip;},cornerSwap,kitPageOpen,kitSet,get kitSel(){return settings.kitSel;},openMenu,menuStart,renderMenu,BADGE_OK,choirTeam,musicList,KP,mateArrow,aiKorbStart,aiHurry,korbFenceMiss,stealPC,fieldK,koK,duelK,get vulnA(){return vulnA;},setLedTime:t=>{ledT=t;for(const L of LED)ledDraw(L,t);},tvShow,cornerZones,get ledK(){return ledK;},applyTeams,LEAGUE,openMenu,menuStart,get menuOpen(){return menuOpen;},setLed,recolorFans,shootDirect,keeperSave,startTipoff,startStop,setupEinwurf,get koHints(){return koHints;},aimAdj,setAimHold:v=>{aimHold=v;},throwAtGoal,bandeKeyGet:()=>bandeKey,bandeWood,zeitStrips,possTeam,aggr,mateReq,aiFinishNow,get ownT(){return ownT;},get mateRequest(){return mateRequest;},HOOP,kc,stealStart,flashAt,updateScoreboard,tkMode,pokeCheck,get camD(){return camD;},setAuto:b=>{autoRed=!!b;},startMatch,swapTeams,keeperTurnover,keeper2,isMatch,redAtt,worldFlip,humanFig,world,get TEAMS(){return TEAMS;},aiFinishChoice,k2Throw,bankPass,setStick:(x,z)=>{stickOv=x===null?null:{x,z};},D,D2,DEFS,defCount,keeperDistribute,startFreiwurf,setCtrl,defTackle,attTackle,defClear,korbMod,korbZones,WZ_R,footBanned,STAM_SEG,snd:()=>({files:sndFiles,loaded:Object.fromEntries(Object.entries(sndBuf).map(([k,v])=>[k,v.map(b=>b?+b.duration.toFixed(2):null)])),pick:(n,s)=>{const bufs=sndBuf[n];return bufs.indexOf(bufs[clamp(Math.round(s*(bufs.length-1)),0,bufs.length-1)])}}),ball,P,keeper,game,gate,stats,settings,keys,update,newAttack,keeperCovers,render:()=>(gfxApply(),gfxFollow(),renderer.render(scene,camera)),camera,
+window.__sp={setMenuPage:v=>{menuPage=v;},kitPageOpen,toggleSettings,renderSettings,get settingsOpen(){return settingsOpen;},aiSide,teamOf,tourGet,tourPut,tourNew,tourPlay,tourRecord,tourAdvance,tourSim,tourOpen,tourAct,get tourRow(){return tourRow;},set tourRow(v){tourRow=v;},get tourDraw(){return tourDraw;},set tourDraw(v){tourDraw=v;},renderMenu,openMenu,endMatch,htDismiss,get menuOpen(){return menuOpen;},SHOW,AMB,ambTarget,showUpdate,fxUpdate,NF,nfLoad,GOAL_X,get vulnVisible(){return vulnM.visible;},saveGet,saveClear,saveMatchNow,resumeMatch,startGo,get menuPage(){return menuPage;},get startSel(){return startSel;},noRings,adSeq:()=>AD_SEQ?AD_SEQ.map(t=>(t.image&&t.image.src||t.name||'?').split('/').pop()).join(','):'null',adTeamKeys:()=>Object.keys(AD_TX.team).join(','),worldScale:()=>world.scale.x,throwErr,k2Throw,keeperThrow,stealPC,aiSprint,tipFinish,endMatch,htOn,htOpen,htDismiss,startTipoff,get tip(){return game.tip;},cornerSwap,kitPageOpen,kitSet,get kitSel(){return settings.kitSel;},openMenu,menuStart,renderMenu,BADGE_OK,choirTeam,musicList,KP,mateArrow,aiKorbStart,aiHurry,korbFenceMiss,stealPC,fieldK,koK,duelK,get vulnA(){return vulnA;},setLedTime:t=>{ledT=t;for(const L of LED)ledDraw(L,t);},tvShow,cornerZones,get ledK(){return ledK;},applyTeams,LEAGUE,openMenu,menuStart,get menuOpen(){return menuOpen;},setLed,recolorFans,shootDirect,keeperSave,startTipoff,startStop,setupEinwurf,get koHints(){return koHints;},aimAdj,setAimHold:v=>{aimHold=v;},throwAtGoal,bandeKeyGet:()=>bandeKey,bandeWood,zeitStrips,possTeam,aggr,mateReq,aiFinishNow,get ownT(){return ownT;},get mateRequest(){return mateRequest;},HOOP,kc,stealStart,flashAt,updateScoreboard,tkMode,pokeCheck,get camD(){return camD;},setAuto:b=>{autoRed=!!b;},startMatch,swapTeams,keeperTurnover,keeper2,isMatch,redAtt,worldFlip,humanFig,world,get TEAMS(){return TEAMS;},aiFinishChoice,k2Throw,bankPass,setStick:(x,z)=>{stickOv=x===null?null:{x,z};},D,D2,DEFS,defCount,keeperDistribute,startFreiwurf,setCtrl,defTackle,attTackle,defClear,korbMod,korbZones,WZ_R,footBanned,STAM_SEG,snd:()=>({files:sndFiles,loaded:Object.fromEntries(Object.entries(sndBuf).map(([k,v])=>[k,v.map(b=>b?+b.duration.toFixed(2):null)])),pick:(n,s)=>{const bufs=sndBuf[n];return bufs.indexOf(bufs[clamp(Math.round(s*(bufs.length-1)),0,bufs.length-1)])}}),ball,P,keeper,game,gate,stats,settings,keys,update,newAttack,keeperCovers,render:()=>(gfxApply(),gfxFollow(),renderer.render(scene,camera)),camera,
   get points(){return points;},get ctrl(){return ctrl;},get korbFill(){return korbFill;},nets,keeperHome,humanPassPlan,shootDirect,releaseThrow,RED_FROM,CHARGE_TIME,MASTER_TRIM,get master(){return master;}};
 tkMode();
 applyTeams();
