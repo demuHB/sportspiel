@@ -3196,12 +3196,12 @@ function resetFig(f){Object.assign(f,{jockey:false,thruTgt:null,flowH:null,chase
 function swapTeams(){   // Ballbesitzwechsel
   const owner=ball.owner;
   for(let i=0;i<2;i++){const a=P[i],d=DEFS[i];const ap=a.pos.clone(),av=a.vel.clone(),af=a.face.clone();
-    a.pos.set(-d.pos.x,0,d.pos.z);a.vel.set(-d.vel.x,0,d.vel.z);a.face.set(-d.face.x,0,d.face.z);
-    d.pos.set(-ap.x,0,ap.z);d.vel.set(-av.x,0,av.z);d.face.set(-af.x,0,af.z);}
+    a.pos.set(-d.pos.x,0,-d.pos.z);a.vel.set(-d.vel.x,0,-d.vel.z);a.face.set(-d.face.x,0,-d.face.z);
+    d.pos.set(-ap.x,0,-ap.z);d.vel.set(-av.x,0,-av.z);d.face.set(-af.x,0,-af.z);}   // v41: Welt dreht 180° -> x UND z umdrehen (vorher nur x: alle sprangen quer übers Feld)
   for(const f of [...P,...DEFS])resetFig(f);
   DEFS[0].role='ball';DEFS[1].role='deck';
-  ball.pos.x=-ball.pos.x;ball.vel.x=-ball.vel.x;
-  const kz=keeper.pos.z,k2z=keeper2.pos.z;keeper2.pos.set(-keeper.x,0,kz);keeper.pos.z=k2z;keeper.x=KEEPER_X;
+  ball.pos.x=-ball.pos.x;ball.vel.x=-ball.vel.x;ball.pos.z=-ball.pos.z;ball.vel.z=-ball.vel.z;   // v41
+  const kz=keeper.pos.z,k2z=keeper2.pos.z;keeper2.pos.set(-keeper.x,0,-kz);keeper.pos.z=-k2z;keeper.x=KEEPER_X;
   Object.assign(keeper,{mode:'ready',modeT:0,decided:true,hold:false,holdT:0,saveCD:0,catchT:0,track:false,rise:0,throwAnimT:0});keeper.geo={z:keeper.pos.z,y:0,ang:0};
   keeper2.hold=false;keeper2.throwAnimT=0;
   game.att=defTeam();game.einwurf=false;game.ko=false;game.abst=false;
@@ -3218,7 +3218,7 @@ function swapTeams(){   // Ballbesitzwechsel
 function keeperTurnover(msg){   // Torwart der Verteidiger hat den Ball (gefangen, Aus, Zaun, Torraum): seine Mannschaft greift an, er wirft ab
   const kz=keeper.pos.z,kx=keeper.x;keeper.hold=false;game.saved=false;game.savedT=0;
   swapTeams();if(redAtt()&&!autoRed)k2Hints++;
-  keeper2.pos.set(-kx,0,kz);Object.assign(keeper2,{hold:true,holdT:0,aiT:rand(.8,1.5),sel:ctrl,throwAnimT:0});
+  keeper2.pos.set(-kx,0,-kz);Object.assign(keeper2,{hold:true,holdT:0,aiT:rand(.8,1.5),sel:ctrl,throwAnimT:0});
   Object.assign(ball,{owner:null,kind:'held'});ball.vel.set(0,0,0);ball.pos.copy(k2HandPos());game.kick=true;
   if(msg)toast(msg,'#cccccc',1.0);   // v15: nur noch der Grund (Aus, Torraum) - kein „Torwart hat den Ball“ (die Banden zeigen den Wechsel)
 }
@@ -3281,7 +3281,7 @@ function stopUpdate(dt){
     if(own){Object.assign(keeper2,{hold:true,holdT:0,aiT:rand(.8,1.5),sel:ctrl,throwAnimT:0});keeper2.pos.set(-KEEPER_X,0,clamp(S.bz*.3,-1.2,1.2));
       Object.assign(ball,{owner:null,kind:'held',fromPass:false,passFrom:null,shotType:null,target:null});ball.vel.set(0,0,0);ball.pos.copy(k2HandPos());game.kick=true;game.saved=false;
       for(const f of [...P,...DEFS])resetFig(f);}
-    else{keeperTurnover(null);keeper2.pos.set(-KEEPER_X,0,clamp(S.bz*.3,-1.2,1.2));ball.pos.copy(k2HandPos());}
+    else{keeperTurnover(null);keeper2.pos.set(-KEEPER_X,0,clamp(-S.bz*.3,-1.2,1.2));ball.pos.copy(k2HandPos());}   // v41: nach dem Wechsel z umgedreht
     abstPlace();}
 }
 function abstPlace(){   // v17: Abstoß - beide Mannschaften in ihrer Hälfte, bis der Torwart abgeworfen hat
@@ -3298,9 +3298,9 @@ function cornerZones(){if(!game.corner||!game.einwurf||!ball.owner)return;const 
   for(const p of P)if(p!==T)zoneClamp(p,CORNER_Z1+1.5,CORNER_Z2-.5);   // klar in Zone 2, nicht auf der Linie
   for(const X of actDefs()){zoneClamp(X,0,CORNER_Z1-1.2);X.pos.x=Math.max(X.pos.x,GOAL_X-TORRAUM_R-3.2);}}   // klar in Zone 1 - v25: und hinten (nicht vor dem Bogen)
 function setupEinwurf(S){   // v16: Einwurf an der Stelle, wo der Ball raus ist - für das Team, das ihn nicht zuletzt berührt hat
-  game.state='play';game.stop=null;let x=S.x;
-  if(S.team!==game.att){swapTeams();x=-x;}else for(const f of [...P,...DEFS])resetFig(f);
-  const sz=(Math.sign(S.z)||1)*(FZ-.35),sx=S.corner?GOAL_X-.6:clamp(x,FX0+2,GOAL_X-6),spot=new V3(sx,0,sz);   // v17: Ecke = Einwurf von der Eckfahne
+  game.state='play';game.stop=null;let x=S.x,z0=S.z;
+  if(S.team!==game.att){swapTeams();x=-x;z0=-z0;}   // v41: gedrehte Welt - auch zelse for(const f of [...P,...DEFS])resetFig(f);
+  const sz=(Math.sign(z0)||1)*(FZ-.35),sx=S.corner?GOAL_X-.6:clamp(x,FX0+2,GOAL_X-6),spot=new V3(sx,0,sz);   // v17: Ecke = Einwurf von der Eckfahne
   const T=distH(P[0].pos,spot)<=distH(P[1].pos,spot)?P[0]:P[1],M=other(T);
   T.pos.copy(spot);T.vel.set(0,0,0);T.face.set(0,0,-Math.sign(sz));
   game.corner=!!S.corner;
