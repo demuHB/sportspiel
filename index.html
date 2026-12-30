@@ -234,7 +234,7 @@
 <div id="menu"><div class="box" id="menuBox"></div></div>
 <div id="settings" class="panel"></div>
 
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
 const V3=THREE.Vector3;
@@ -863,6 +863,90 @@ function applyPose(p,t,dt,rate=16){
 }
 const P=[makeAthlete(0xd84a4a,7,0x5ee6ff),makeAthlete(0xd84a4a,10,0xffffff)];
 P.forEach((p,i)=>p.idx=i);
+
+// v32: Testfigur (Quaternius, CC0 - models/player.glb + models/anims.glb) nur für P[0]. Alte Gelenk-Figur wird dafür ausgeblendet.
+//  Laufen/Stehen: echte Bewegungs-Clips (Idle, Walk, Jog, Sprint) je nach Tempo überblendet.
+//  Sonderaktionen (Schuss, Wurf, Ball halten, Grätsche, Halbzeit-Gesten ...): die bisherigen Posen-Winkel werden auf die Knochen übertragen.
+const NF={on:false,err:null,f:null,S:1.07,blank:new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1)};NF.blank.needsUpdate=true;
+const NF_KIT=`{float y=vB.y,ax=abs(vB.x);vec3 kc=vec3(-1.);const float TP=6.2831853;
+  if(y<0.105){kc=uShoe;if(y<0.03)kc=vec3(.93);}
+  else if(y<0.47){vec2 c=vec2(vB.x,vB.z)-vec2(sign(vB.x)*0.114,-0.03);float u=fract(atan(c.x,c.y)/TP+.5),v=(y-0.105)/0.365;
+    kc=uHasS>0.5?texture2D(uKitS,vec2(u,v)).rgb:uSock;if(y>0.445)kc=uTrim;}
+  else if(y>0.70&&y<1.04&&ax<0.30){vec3 t;
+    if(y>0.86){float u=fract(.375+atan(vB.x,vB.z)/TP);t=texture2D(uKitH,vec2(u,.5+.5*(y-0.86)/0.18)).rgb;}
+    else{vec2 c=vec2(vB.x,vB.z)-vec2(sign(vB.x)*0.1,-0.03);float u=fract(atan(c.x,c.y)/TP+.5);t=texture2D(uKitH,vec2((vB.x>0.?0.:.5)+u*.5,.5*(y-0.70)/0.16)).rgb;}
+    kc=uHasH>0.5?t:uShorts;if(y<0.718)kc=uTrim;}
+  if(y>=1.0&&y<1.54&&ax<0.37){bool neck=ax<0.068&&vB.z>-0.02&&y>1.475-(0.068-ax)*0.5;
+    if(!neck){vec3 t;
+      if(ax<0.19){float u=fract(.375+atan(vB.x,vB.z)/TP);t=texture2D(uKitT,vec2(u,.25+.75*clamp((y-1.0)/0.53,0.,1.))).rgb;}
+      else{float u=fract(atan(vB.z+0.065,y-1.455)/TP+.5);t=texture2D(uKitT,vec2((vB.x<0.?0.:.5)+u*.5,.25*clamp((0.37-ax)/0.18,0.,1.))).rgb;}
+      kc=uHasT>0.5?t:uShirt;if(ax>0.352)kc=uTrim;}
+    else if(y<1.475-(0.068-ax)*0.5+0.014)kc=uTrim;}
+  if(kc.x>=0.)diffuseColor.rgb=kc*(0.82+0.18*clamp(dot(diffuseColor.rgb,vec3(.7)),0.,1.));}`;
+async function nfLoad(){try{
+  const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');const L=new GLTFLoader();
+  const [m,a]=await Promise.all([L.loadAsync('models/player.glb'),L.loadAsync('models/anims.glb')]);
+  nfSetup(P[0],m,a);NF.on=true;nfMove(nfTarget());}catch(e){NF.err=String(e);console.warn('Testfigur nicht geladen',e);}}
+function nfSetup(f,gl,an){
+  const model=gl.scene,holder=new THREE.Group();holder.add(model);model.rotation.y=Math.PI/2;model.scale.setScalar(NF.S);
+  const bones={},hairMats=[];let body=null;
+  model.traverse(o=>{if(o.isBone)bones[o.name]=o;if(o.isMesh){o.castShadow=true;o.frustumCulled=false;
+    if(o.material.name==='MI_Superhero_Male')body=o;else if(/Hair/.test(o.material.name)){o.material=o.material.clone();hairMats.push(o.material);}}});
+  const U={uKitT:{value:null},uKitH:{value:null},uKitS:{value:null},uHasT:{value:0},uHasH:{value:0},uHasS:{value:0},uShirt:{value:new THREE.Color()},uShorts:{value:new THREE.Color()},uSock:{value:new THREE.Color()},uTrim:{value:new THREE.Color()},uShoe:{value:new THREE.Color(0x15171c)}};
+  if(body){body.material=body.material.clone();body.material.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vB;').replace('#include <begin_vertex>','#include <begin_vertex>\nvB=position;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vB;uniform vec3 uShirt,uShorts,uSock,uTrim,uShoe;uniform sampler2D uKitT,uKitH,uKitS;uniform float uHasT,uHasH,uHasS;').replace('#include <map_fragment>','#include <map_fragment>\n'+NF_KIT);};
+    body.material.needsUpdate=true;}
+  // Ballhand + Rückennummer an die Knochen hängen (in der Grundhaltung platziert)
+  model.updateMatrixWorld(true);
+  const anc=new THREE.Object3D();anc.position.set(-.80,1.43,.02);model.add(anc);model.updateMatrixWorld(true);bones.hand_r.attach(anc);
+  const num=new THREE.Mesh(new THREE.PlaneGeometry(.2,.2),f.back.material);num.position.set(0,1.29,-.158);num.rotation.y=Math.PI;model.add(num);model.updateMatrixWorld(true);bones.spine_03.attach(num);
+  // Clips: nur Drehungen (+ Becken-Höhe), getrennt in Arme / Rest, damit Arme und Beine einzeln auf Posen umschalten können
+  const ARM=/clavicle|upperarm|lowerarm|hand|thumb|index|middle|ring|pinky/;
+  let aP=null;an.scene.traverse(o=>{if(o.name==='pelvis')aP=o.position.clone();});
+  const off=bones.pelvis.position.clone().sub(aP||bones.pelvis.position);
+  const mixer=new THREE.AnimationMixer(model),acts={},dur={};
+  for(const c of an.animations){dur[c.name]=c.duration;
+    const tr=c.tracks.filter(t=>{const i=t.name.lastIndexOf('.'),n=t.name.slice(0,i),p=t.name.slice(i+1);if(n==='root'||!bones[n])return false;
+      if(p==='quaternion')return true;if(p==='position'&&n==='pelvis'){for(let k=0;k<t.values.length;k+=3){t.values[k]+=off.x;t.values[k+1]+=off.y;t.values[k+2]+=off.z;}return true;}return false;});
+    for(const g of ['arm','body']){const cc=new THREE.AnimationClip(c.name+'_'+g,c.duration,tr.filter(t=>ARM.test(t.name)===(g==='arm')));
+      const ac=mixer.clipAction(cc);ac.play();ac.setEffectiveWeight(0);acts[c.name+'_'+g]=ac;}}
+  f.g.add(holder);f.handR0=f.handR;f.handR=anc;
+  NF.f={f,holder,model,bones,mixer,acts,dur,U,hairMats,anc,num,ph:0,wl:0,wa:0};
+}
+const _q1=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_q3=new THREE.Quaternion(),_qH=new THREE.Quaternion(),_qHi=new THREE.Quaternion(),_e=new THREE.Euler();
+function nfRot(b,qL){   // Drehung qL (im Figurenraum: x vorn, y oben, z seitlich) um den Knochen selbst
+  _q1.copy(_qH).multiply(qL).multiply(_qHi);b.getWorldQuaternion(_q2);_q2.premultiply(_q1);b.parent.getWorldQuaternion(_q3);b.quaternion.copy(_q3.invert().multiply(_q2));b.updateMatrixWorld(true);}
+function nfTarget(){const pl=TEAMS.R&&TEAMS.R.pl[0];for(const x of [P[0],DEFS[0],P[1],DEFS[1]])if(x.pl&&x.pl===pl)return x;return P[0];}   // v32: Testfigur = 1. Spieler deines Teams (Metro: Nr. 7), egal ob Angriff oder Abwehr
+function nfMove(t){const N=NF.f,o=N.f;if(o===t)return;
+  o.root.traverse(m=>{if(m.isMesh&&m!==o.ring)m.visible=true;});o.handR=o.handR0;
+  t.g.add(N.holder);t.handR0=t.handR;t.handR=N.anc;N.f=t;N.num.material=t.back.material;applyLooks();}
+function nfUpdate(dt){if(!NF.f)return;nfMove(nfTarget());const N=NF.f;const f=N.f,P0=f.pose,B=N.bones;N.num.material=f.back.material;
+  f.root.traverse(o=>{if(o.isMesh&&o!==f.ring)o.visible=false;});N.holder.visible=f.root.visible;
+  // Farben
+  const lk=f.lk||{};N.U.uShirt.value.setHex(lk.c??0xd84a4a);N.U.uShorts.value.setHex(lk.s??0x1d2430);N.U.uSock.value.setHex(lk.k??lk.c??0xd84a4a);N.U.uTrim.value.setHex(lk.a??0xffffff);
+  for(const [m,a,b] of [[f.shirt,'uKitT','uHasT'],[f.shorts,'uKitH','uHasH'],[f.sock,'uKitS','uHasS']]){N.U[a].value=m.map||NF.blank;N.U[b].value=m.map?1:0;}   // Trikotbilder der Teams (oder Streifen)
+  N.U.uShoe.value.copy(f.shoe.color);for(const m of N.hairMats)m.color.copy(f.hairM.color);
+  // Tempo -> Clip-Gewichte
+  const sp=Math.hypot(f.vel.x,f.vel.z);let wI=0,wW=0,wJ=0,wS=0,u;
+  if(sp<.25)wI=1;else if(sp<1.6){u=(sp-.25)/1.35;wI=1-u;wW=u;}else if(sp<3.8){u=(sp-1.6)/2.2;wW=1-u;wJ=u;}else if(sp<6.2){u=(sp-3.8)/2.4;wJ=1-u;wS=u;}else wS=1;
+  N.ph=(N.ph+dt*(wW*Math.max(sp,.8)/1.5/N.dur.Walk_Loop+wJ*sp/3.8/N.dur.Jog_Fwd_Loop+wS*sp/6.2/N.dur.Sprint_Loop))%1;
+  const has=ball.owner===f;
+  const legS=!!((htOn()&&f.htMood)||f.kickT>0||f.jumpT>0||f.tackleT>0||f.windT>0||f.downT>0||f.stealT>0||f.stealWind>0||f.korbT>0||f.celebT>0||f.fwHold>0||f.rkT>0||f.wonT>0||f.stumbleT>0||f.charge||f.jockey||(has&&ball.hold==='pickup'));
+  const armS=legS||has||f.catchT>0||f.throwT>0||!!f.pendingThrow||f.blockT>0||f.shieldT>0;
+  const k=1-Math.exp(-14*dt);N.wl+=((legS?1:0)-N.wl)*k;N.wa+=((armS?1:0)-N.wa)*k;
+  for(const [g,w] of [['body',N.wl],['arm',N.wa]]){const W={Idle_Loop:wI*(1-w)+w,Walk_Loop:wW*(1-w),Jog_Fwd_Loop:wJ*(1-w),Sprint_Loop:wS*(1-w),Idle_Talking_Loop:0};
+    for(const n in W){const a=N.acts[n+'_'+g];if(!a)continue;a.setEffectiveWeight(W[n]);if(n!=='Idle_Loop'&&n!=='Idle_Talking_Loop'){a.timeScale=0;a.time=N.ph*N.dur[n];}}}
+  N.mixer.update(dt);
+  // Körper: Federn/Lehnen/Drehen der alten Figur (bei Sonderaktionen voll, beim Laufen nur Kurvenlage)
+  const wl=N.wl,wa=N.wa;N.holder.position.y=f.root.position.y*wl;N.holder.rotation.set(f.root.rotation.x,f.root.rotation.y*Math.max(wl,wa),f.root.rotation.z*wl);
+  f.g.updateMatrixWorld(true);N.holder.getWorldQuaternion(_qH);_qHi.copy(_qH).invert();
+  const rotE=(b,x,y,z)=>{if(!b)return null;_e.set(x,y,z,'XYZ');const q=new THREE.Quaternion().setFromEuler(_e);nfRot(b,q);return q;};
+  const rotAx=(b,q,ang)=>{if(!b||!q)return;const ax=new THREE.Vector3(0,0,1).applyQuaternion(q);nfRot(b,new THREE.Quaternion().setFromAxisAngle(ax,ang));};
+  if(wl>.002){rotAx(B.calf_l,rotE(B.thigh_l,(P0.hLx||0)*wl,0,P0.hL*wl),P0.kL*wl);rotAx(B.calf_r,rotE(B.thigh_r,(P0.hRx||0)*wl,0,P0.hR*wl),P0.kR*wl);}
+  if(wa>.002){rotAx(B.lowerarm_l,rotE(B.upperarm_l,P0.sLx*wa,0,P0.sLz*wa),P0.eL*wa);rotAx(B.lowerarm_r,rotE(B.upperarm_r,P0.sRx*wa,0,P0.sRz*wa),P0.eR*wa);}
+  if(f.head)rotE(B.Head,f.head.rotation.x,f.head.rotation.y,f.head.rotation.z);
+}
 const other=p=>P[1-p.idx];
 const keeper=makeAthlete(0xf0c419,1,null);
 const keeper2=makeAthlete(0x35b86a,1,null);keeper2.g.visible=false;Object.assign(keeper2,{hold:false,holdT:0,aiT:1,sel:0,throwAnimT:0});keeper2.pos.set(-KEEPER_X,0,0);   // v12: Torwart der angreifenden Mannschaft (am eigenen Tor, nur im Spiel)
@@ -2891,6 +2975,7 @@ const stripeCache={};function stripeTex(a,b){const k=a+'_'+b;if(stripeCache[k])r
   for(let i=0;i<16;i++){x.fillStyle='#'+(i%2?b:a).toString(16).padStart(6,'0');x.fillRect(i*8,0,8,8);}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return stripeCache[k]=t;}   // v23: Streifen-Trikot (Warriors)
 function setLook(f,col,num,T,pi){   // v23: Trikot, Hose, Stutzen, Nummernfarbe, Haare/Frisur, Haut, Schnäuzer, goldene Schuhe je Spieler
   const st=T&&pi!=null&&pi<2?T.stripe:null;
+  f.lk={c:col,s:T?(pi===2?0x1d2430:T.shorts):0x1d2430,k:T&&pi!=null&&pi<2?T.sock:col,a:T?T.acc:0xffffff};   // v32: Farben für die Testfigur
   const kt=T&&T.kit&&pi!=null&&pi<2?T.kit:null,setMap=(m,t)=>{if(m.map!==t){m.map=t;m.needsUpdate=true;}};
   if(kt&&kt.t){setMap(f.shirt,kt.t);f.shirt.color.setHex(0xffffff);}
   else if(st){setMap(f.shirt,stripeTex(col,st));f.shirt.color.setHex(0xffffff);}
@@ -3553,6 +3638,7 @@ function update(dt){if(!menuOpen&&(saveT+=dt)>2){saveT=0;saveMatchNow();}
   autoSwitch();
   checkEnd(dt);htPlace();
   for(const p of P)poseAthlete(p,dt);
+  if(NF.on)nfUpdate(dt);   // v32: Testfigur
   for(const X of DEFS)if(X.g.visible)poseAthlete(X,dt);
   syncHandBall();
   flashUpdate(dt);vulnUpdate(dt);bandeUpdate(dt);
@@ -3849,10 +3935,11 @@ let choirChk=0;
 function fxUpdate(dt){ledT+=dt;mateArrow();if((choirChk+=dt)>.5){choirChk=0;musicSwitch();}   // v25: Wechsel in die Chor-Phase (und zurück) automatisch
   if(ledOn)LED_U.uLedT.value=ledT;   // v28: nur noch eine Zahl an den Shader
   if(menuOpen){menuCamT+=dt;const a=menuCamT*.06;camera.position.set(Math.cos(a)*30,13+2*Math.sin(menuCamT*.1),Math.sin(a)*22);camera.lookAt(0,0,0);updateStadium(dt);}}
-window.__sp={GOAL_X,get vulnVisible(){return vulnM.visible;},saveGet,saveClear,saveMatchNow,resumeMatch,startGo,get menuPage(){return menuPage;},get startSel(){return startSel;},noRings,adSeq:()=>AD_SEQ?AD_SEQ.map(t=>(t.image&&t.image.src||t.name||'?').split('/').pop()).join(','):'null',adTeamKeys:()=>Object.keys(AD_TX.team).join(','),worldScale:()=>world.scale.x,throwErr,k2Throw,keeperThrow,stealPC,aiSprint,tipFinish,endMatch,htOn,htOpen,htDismiss,startTipoff,get tip(){return game.tip;},cornerSwap,kitPageOpen,kitSet,get kitSel(){return settings.kitSel;},openMenu,menuStart,renderMenu,BADGE_OK,choirTeam,musicList,KP,mateArrow,aiKorbStart,aiHurry,korbFenceMiss,stealPC,fieldK,koK,duelK,get vulnA(){return vulnA;},setLedTime:t=>{ledT=t;for(const L of LED)ledDraw(L,t);},tvShow,cornerZones,get ledK(){return ledK;},applyTeams,LEAGUE,openMenu,menuStart,get menuOpen(){return menuOpen;},setLed,recolorFans,shootDirect,keeperSave,startTipoff,startStop,setupEinwurf,get koHints(){return koHints;},aimAdj,setAimHold:v=>{aimHold=v;},throwAtGoal,bandeKeyGet:()=>bandeKey,bandeWood,zeitStrips,possTeam,aggr,mateReq,aiFinishNow,get ownT(){return ownT;},get mateRequest(){return mateRequest;},HOOP,kc,stealStart,flashAt,updateScoreboard,tkMode,pokeCheck,get camD(){return camD;},setAuto:b=>{autoRed=!!b;},startMatch,swapTeams,keeperTurnover,keeper2,isMatch,redAtt,worldFlip,humanFig,world,get TEAMS(){return TEAMS;},aiFinishChoice,k2Throw,bankPass,setStick:(x,z)=>{stickOv=x===null?null:{x,z};},D,D2,DEFS,defCount,keeperDistribute,startFreiwurf,setCtrl,defTackle,attTackle,defClear,korbMod,korbZones,WZ_R,footBanned,STAM_SEG,snd:()=>({files:sndFiles,loaded:Object.fromEntries(Object.entries(sndBuf).map(([k,v])=>[k,v.map(b=>b?+b.duration.toFixed(2):null)])),pick:(n,s)=>{const bufs=sndBuf[n];return bufs.indexOf(bufs[clamp(Math.round(s*(bufs.length-1)),0,bufs.length-1)])}}),ball,P,keeper,game,gate,stats,settings,keys,update,newAttack,keeperCovers,render:()=>renderer.render(scene,camera),camera,
+window.__sp={NF,nfLoad,nfTarget,GOAL_X,get vulnVisible(){return vulnM.visible;},saveGet,saveClear,saveMatchNow,resumeMatch,startGo,get menuPage(){return menuPage;},get startSel(){return startSel;},noRings,adSeq:()=>AD_SEQ?AD_SEQ.map(t=>(t.image&&t.image.src||t.name||'?').split('/').pop()).join(','):'null',adTeamKeys:()=>Object.keys(AD_TX.team).join(','),worldScale:()=>world.scale.x,throwErr,k2Throw,keeperThrow,stealPC,aiSprint,tipFinish,endMatch,htOn,htOpen,htDismiss,startTipoff,get tip(){return game.tip;},cornerSwap,kitPageOpen,kitSet,get kitSel(){return settings.kitSel;},openMenu,menuStart,renderMenu,BADGE_OK,choirTeam,musicList,KP,mateArrow,aiKorbStart,aiHurry,korbFenceMiss,stealPC,fieldK,koK,duelK,get vulnA(){return vulnA;},setLedTime:t=>{ledT=t;for(const L of LED)ledDraw(L,t);},tvShow,cornerZones,get ledK(){return ledK;},applyTeams,LEAGUE,openMenu,menuStart,get menuOpen(){return menuOpen;},setLed,recolorFans,shootDirect,keeperSave,startTipoff,startStop,setupEinwurf,get koHints(){return koHints;},aimAdj,setAimHold:v=>{aimHold=v;},throwAtGoal,bandeKeyGet:()=>bandeKey,bandeWood,zeitStrips,possTeam,aggr,mateReq,aiFinishNow,get ownT(){return ownT;},get mateRequest(){return mateRequest;},HOOP,kc,stealStart,flashAt,updateScoreboard,tkMode,pokeCheck,get camD(){return camD;},setAuto:b=>{autoRed=!!b;},startMatch,swapTeams,keeperTurnover,keeper2,isMatch,redAtt,worldFlip,humanFig,world,get TEAMS(){return TEAMS;},aiFinishChoice,k2Throw,bankPass,setStick:(x,z)=>{stickOv=x===null?null:{x,z};},D,D2,DEFS,defCount,keeperDistribute,startFreiwurf,setCtrl,defTackle,attTackle,defClear,korbMod,korbZones,WZ_R,footBanned,STAM_SEG,snd:()=>({files:sndFiles,loaded:Object.fromEntries(Object.entries(sndBuf).map(([k,v])=>[k,v.map(b=>b?+b.duration.toFixed(2):null)])),pick:(n,s)=>{const bufs=sndBuf[n];return bufs.indexOf(bufs[clamp(Math.round(s*(bufs.length-1)),0,bufs.length-1)])}}),ball,P,keeper,game,gate,stats,settings,keys,update,newAttack,keeperCovers,render:()=>renderer.render(scene,camera),camera,
   get points(){return points;},get ctrl(){return ctrl;},get korbFill(){return korbFill;},nets,keeperHome,humanPassPlan,shootDirect,releaseThrow,RED_FROM,CHARGE_TIME,MASTER_TRIM,get master(){return master;}};
 tkMode();
 applyTeams();
+nfLoad();   // v32: Testfigur im Hintergrund laden
 {const sv=localStorage.getItem(MKEY);if(isMatch())startMatch();else newAttack();game.matchOn=false;if(sv)localStorage.setItem(MKEY,sv);}   // v30: Hintergrund-Spiel beim Laden überschreibt den Speicherstand nicht
 if(menuOpen)openMenu();
 if(!location.search.includes('test'))loop();
