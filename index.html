@@ -862,7 +862,7 @@ function makeAthlete(color,num,ringColor,opt={}){   // v20: Grafikstil A - gedre
   // Rückennummer (+ kleine vorne)
   const numMat=new THREE.MeshBasicMaterial({map:numTex(num),transparent:true});
   const back=new THREE.Mesh(new THREE.PlaneGeometry(.22,.22),numMat);back.position.set(-.148,1.33,0);back.rotation.y=-Math.PI/2;root.add(back);
-  const front=new THREE.Mesh(new THREE.PlaneGeometry(.09,.09),numMat);front.position.set(.15,1.42,.07);front.rotation.y=Math.PI/2;root.add(front);
+  const front=new THREE.Mesh(new THREE.PlaneGeometry(.09,.09),numMat);front.position.set(.145,1.462,.092);front.rotation.y=Math.PI/2-.25;root.add(front);   // v35: Brustnummer spiegelgleich zum Wappen (Mittel aus 15 Trikots), der Rundung nach gedreht
   const leg=z=>{const hip=new THREE.Group();hip.position.set(0,.93,z);root.add(hip);
     const s=Math.sign(z);
     add(hip,lathe([[.04,-.46],[.06,-.42],[.078,-.3],[.09,-.15],[.098,-.04],[.09,.04],[0,.05]],16),skin).scale.set(1.05,1,.95);   // Oberschenkel
