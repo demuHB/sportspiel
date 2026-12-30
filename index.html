@@ -269,7 +269,7 @@ const KORB_FILL_TIME=1.1,CHARGE_TIME=0.68,PASS_TIME=0.85,DIREKT_TIME=0.45,RED_FR
 // ================= Einstellungen =================
 const SKEY='sportspiel-settings-v9';   // v11: Schlüssel bleibt, 'defender' wird beim Laden in 0/1/2 umgerechnet
 //   // v9: neuer Schlüssel, damit die 2-Pass-Regel bei allen wieder an ist
-const DEFAULTS={passRule:true,ctrl:'switch',green:1,keeper:1,keeperLine:true,cam:'both',power:1,speed:1,torraum:true,gate:false,volume:1,music:.5,footBan:true,defender:0,bande:false,mode:'training',duel:'zweikampf',team:'metro',opp:'vikings',home:true,kit:'HHH',look:'neu',gfx:'real'};   // v23: Team, Gegner, Heim/Auswärts (Hauptmenü)
+const DEFAULTS={passRule:true,ctrl:'switch',green:1,keeper:1,keeperLine:true,cam:'both',power:1,speed:1,torraum:true,gate:false,volume:1,music:.5,footBan:true,defender:0,bande:false,mode:'training',duel:'zweikampf',team:'metro',opp:'vikings',home:true,kit:'HHH',look:'klassisch',gfx:'real'};   // v23: Team, Gegner, Heim/Auswärts (Hauptmenü)
 let settings=Object.assign({},DEFAULTS);
 try{const cur=localStorage.getItem(SKEY);
   if(cur)Object.assign(settings,JSON.parse(cur));
@@ -280,6 +280,7 @@ try{const cur=localStorage.getItem(SKEY);
     Object.assign(settings,{passRule:true,torraum:true});   // v9: 2-Pass-Regel und gesperrter Torraum als Standard
   }}catch(e){}
 settings.gate=false;
+settings.look='klassisch';   // v34: neue Figuren (v33) zurückgenommen - immer die klassische Figur
 if(!['zweikampf','aus','alt'].includes(settings.duel))settings.duel='zweikampf';delete settings.tackle;   // v14: Zweikampf-Modus ersetzt die Tackling-Einstellung
 settings.defender=settings.defender===2?2:settings.defender?1:0;   // v11: bool -> Anzahl   // v8: bewegliches Tor vor dem Korb entfernt
 const SDEF=[
@@ -296,7 +297,6 @@ const SDEF=[
   {k:'bande',label:'Banden (Halle)',bool:true,fmt:v=>v?'an (flache Bälle prallen ab)':'aus'},
   {k:'duel',label:'Zweikampf',opts:['zweikampf','aus','alt'],fmt:v=>v==='zweikampf'?'□ abluchsen + X blocken':v==='aus'?'nur abfangen/blocken (v13)':'Tacklings (alt)'},
   {k:'defender',label:'Verteidiger',opts:[0,1,2],fmt:v=>v===2?'2':v?'1':'aus'},
-  {k:'look',label:'Figuren',opts:['neu','klassisch'],fmt:v=>v==='klassisch'?'klassisch':'neu (realistisch)'},
   {k:'gfx',label:'Grafik (Licht & Schatten)',opts:['real','einfach'],fmt:v=>v==='einfach'?'einfach (schneller)':'realistisch'},
   {k:'volume',label:'Lautstärke',min:0,max:1,step:.1,fmt:v=>v<.05?'aus':Math.round(v*100)+' %'},
   {k:'music',label:'Musik',min:0,max:1,step:.1,fmt:v=>v<.05?'aus':Math.round(v*100)+' %'},
@@ -447,7 +447,7 @@ const SFX={
   save(){tone(120,.1,.38,'sine',60);noise(.06,.18,'lowpass',1000,.7);},
   steal(){tone(660,.08,.16,'triangle',330);tone(990,.1,.1,'triangle',500);noise(.05,.14,'bandpass',1800,1);},   // v14
   swipe(){noise(.12,.07,'bandpass',1400,.9,0,.02);},
-  zwarn(){tone(880,.11,.1,'sine',840);tone(1320,.09,.035,'sine',null,.02);},   // v29: Zeitspiel noch 3 s - leiser, weicher Hinweiston
+  zwarn(n=3){const f=n<=1?1180:980,v=n<=1?.42:.34;tone(f,.13,v,'square',null);tone(f*2,.13,v*.35,'sine',null);tone(f,.13,v,'square',null,.17);tone(f*2,.13,v*.35,'sine',null,.17);},   // v34: Zeitspiel-Warnung deutlich lauter (Shot-Clock-Doppelpiep bei 3/2/1 s, der letzte höher)
   tick(n=5){const hi=n<=3;tone(hi?1320:990,.09,hi?.32:.22,'square',null);tone(hi?660:495,.09,.08,'sine');},   // v18: Countdown letzte 10 s (ab 3 höher/lauter)
   horn(){[220,277,330].forEach(f=>tone(f,.9,.16,'sawtooth',f*.98));noise(.9,.05,'lowpass',800,.6);},   // v18: Halbzeit-/Schlusssirene
   dribble(){tone(175,.06,.13,'sine',75);noise(.025,.06,'lowpass',800,.7);},
@@ -483,7 +483,7 @@ function gfxApply(){const on=gfxReal();if(GFX.on===on)return;GFX.on=on;
   if(on&&!GFX.env){try{const pm=new THREE.PMREMGenerator(renderer);GFX.env=pm.fromScene(gfxRoom(),.04).texture;pm.dispose();}catch(e){console.warn(e);}}
   renderer.toneMapping=on?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;renderer.toneMappingExposure=on?.82:1;
   scene.environment=on?GFX.env:null;scene.environmentIntensity=.45;
-  hemi.intensity=on?.38:.9;hemi.color.setHex(on?0xdfe9ff:0xcfe3ff);hemi.groundColor.setHex(on?0x30402f:0x2a3a2a);
+  hemi.intensity=on?.38:.9;hemi.color.setHex(on?0xdfe9ff:0xcfe3ff);hemi.groundColor.setHex(on?0x3a3c38:0x2a3a2a);   // v34: Boden-Reflex neutral (kein grünes Kinn)
   sun.intensity=on?2.3:1.6;sun.color.setHex(on?0xfff4e2:0xffffff);sun.position.set(on?16:2,on?28:30,on?14:10);
   sun.shadow.mapSize.set(on?4096:2048,on?4096:2048);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
   Object.assign(sun.shadow.camera,on?{left:-17,right:17,top:17,bottom:-17,near:1,far:90}:{left:-38,right:38,top:24,bottom:-24,near:1,far:80});sun.shadow.camera.updateProjectionMatrix();
@@ -843,7 +843,7 @@ function makeAthlete(color,num,ringColor,opt={}){   // v20: Grafikstil A - gedre
   add(root,new THREE.TorusGeometry(.062,.012,6,18),trim,0,1.605,0).rotation.x=Math.PI/2;
   const hem=add(root,new THREE.TorusGeometry(.168,.01,6,24),trim,0,1.0,0);hem.rotation.x=Math.PI/2;hem.scale.set(.74,1.18,1);
   // Hose: Bund bis Schritt, leicht ausgestellt
-  const pants=add(root,lathe([[0,.80],[.12,.8],[.19,.84],[.2,.92],[.185,1.0],[.17,1.04],[0,1.045]],24),shorts);pants.scale.set(.8,1,1.16);kitUV(pants.geometry,0,.5,1,1,.8,1.16);   // Hose: obere Hälfte
+  const pants=add(root,lathe([[0,.815],[.125,.815],[.168,.85],[.178,.92],[.172,1.0],[.166,1.04],[0,1.045]],24),shorts);pants.scale.set(.8,1,1.12);kitUV(pants.geometry,0,.5,1,1,.8,1.12);   // v34: schlanker, kein Windel-Bauch   // Hose: obere Hälfte
   // Hals + Kopf
   add(root,lathe([[.052,1.6],[.05,1.66],[.054,1.71],[0,1.715]],12),skin);
   const head=new THREE.Group();head.position.set(0,1.82,0);root.add(head);
@@ -866,7 +866,7 @@ function makeAthlete(color,num,ringColor,opt={}){   // v20: Grafikstil A - gedre
   const leg=z=>{const hip=new THREE.Group();hip.position.set(0,.93,z);root.add(hip);
     const s=Math.sign(z);
     add(hip,lathe([[.04,-.46],[.06,-.42],[.078,-.3],[.09,-.15],[.098,-.04],[.09,.04],[0,.05]],16),skin).scale.set(1.05,1,.95);   // Oberschenkel
-    const hl=add(hip,lathe([[.0,-.17],[.098,-.17],[.103,-.08],[.1,.0],[.0,.01]],16),shorts);hl.scale.set(1.08,1,1);kitUV(hl.geometry,z<0?0:.5,0,z<0?.5:1,.5);   // Hosenbein (Vorlage: unten links = linkes Bein)
+    const hl=add(hip,lathe([[.0,-.2],[.096,-.2],[.1,-.1],[.098,.0],[.0,.01]],16),shorts);hl.scale.set(1.06,1,1);kitUV(hl.geometry,z<0?0:.5,0,z<0?.5:1,.5);   // Hosenbein (Vorlage: unten links = linkes Bein)
     const knee=new THREE.Group();knee.position.y=-.44;hip.add(knee);
     add(knee,new THREE.SphereGeometry(.052,12,10),skin,.008,0,0);   // Knie
     add(knee,lathe([[.034,-.4],[.038,-.34],[.05,-.24],[.062,-.14],[.056,-.05],[.05,0]],14),skin,0,0,0);   // Wade (hinten dicker)
@@ -992,7 +992,8 @@ function nfUpdate(dt){
     // sichtbar?
     const vis=f.root.visible&&f.g.visible;N.holder.visible=want&&vis;
     if(!want){if(f.handR!==f.handR0){f.handR=f.handR0;}if(N.hidOld){f.root.traverse(o=>{if(o.isMesh&&o.userData.nfVis!==undefined){o.visible=o.userData.nfVis;delete o.userData.nfVis;}});N.hidOld=false;}continue;}
-    if(!N.hidOld){f.root.traverse(o=>{if(o.isMesh){o.userData.nfVis=o.visible;o.visible=false;}});N.hidOld=true;}
+    // alte Figur ausblenden - jedes Bild, weil applyLooks()/swapTeams() Sichtbarkeiten neu setzen
+    f.root.traverse(o=>{if(o.isMesh&&(o.visible||!N.hidOld)){o.userData.nfVis=o.visible;o.visible=false;}});N.hidOld=true;
     f.handR=N.anc;N.num.material=f.back.material;
     if(!vis)continue;
     nfLook(N);
@@ -2950,7 +2951,7 @@ function checkEnd(dt){
     if(game.savedT>.8)endAttack(null,'','',1.3);return;}
   // v12: Zeitspiel - Angreifer länger als 6 s am Stück in der eigenen Hälfte am Ball (Pässe untereinander zählen mit)
   if(!game.freiwurf&&!keeper2.hold&&!game.einwurf&&!game.ko){const o=ball.owner,poss=(o&&!o.isDef)||(!o&&ball.fromPass&&ball.passFrom&&ball.passFrom.idx!==undefined&&ball.passFrom.idx<2&&ball.kind!=='shot');
-    if(poss){if(ball.pos.x<0){const z0=game.zeitA;game.zeitA+=dt;if(z0<ZEIT_MAX-3&&game.zeitA>=ZEIT_MAX-3&&isMatch())sfx('zwarn');   // v29: noch 3 s Zeitspiel - kleiner Warnton (beide Teams)
+    if(poss){if(ball.pos.x<0){const z0=game.zeitA;game.zeitA+=dt;for(const n of [3,2,1])if(z0<ZEIT_MAX-n&&game.zeitA>=ZEIT_MAX-n)sfx('zwarn',n);   // v34: Warnpiep bei 3, 2 und 1 s Rest - in allen Modi
       if(game.zeitA>ZEIT_MAX){game.zeitA=0;zeitspielAtt();return;}}}}   // v17: Stand bleibt, auch wenn man kurz über die Mittellinie geht - zurückgesetzt wird erst beim Ballverlust (swapTeams/newAttack)
   const turn=t=>{if(isMatch()&&!game.freiwurf){keeperTurnover(t);return true;}return false;};
   const out=(t,kind)=>{if(!(isMatch()&&!game.freiwurf))return false;startStop(kind,t);return true;};   // v16: Aus = sichtbare Unterbrechung   // v12: im Spiel: Aus usw. = Ball für den Torwart der Verteidiger
@@ -4024,7 +4025,7 @@ window.__sp={NF,nfLoad,GOAL_X,get vulnVisible(){return vulnM.visible;},saveGet,s
   get points(){return points;},get ctrl(){return ctrl;},get korbFill(){return korbFill;},nets,keeperHome,humanPassPlan,shootDirect,releaseThrow,RED_FROM,CHARGE_TIME,MASTER_TRIM,get master(){return master;}};
 tkMode();
 applyTeams();
-nfLoad();   // v32: Testfigur im Hintergrund laden
+if(settings.look==='neu')nfLoad();   // v34: neue Figuren werden nicht mehr geladen
 {const sv=localStorage.getItem(MKEY);if(isMatch())startMatch();else newAttack();game.matchOn=false;if(sv)localStorage.setItem(MKEY,sv);}   // v30: Hintergrund-Spiel beim Laden überschreibt den Speicherstand nicht
 if(menuOpen)openMenu();
 if(!location.search.includes('test'))loop();
