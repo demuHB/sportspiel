@@ -2209,7 +2209,7 @@ function stealResolve(S){
   flashAt(ball.pos,team?TEAMS[team].c:0xffd34a);sfx('steal');game.winCause='abgeluchst';
   if(o.charge&&o.charge.kind==='korb')korbFill=0;
   o.rkT=.38;S.wonT=.35;   // v25: Ruck - Ballführer wird herumgerissen, Gewinner zieht den Ball an sich
-  if(Math.random()<.65){const h=ball.hold==='foot'?'foot':'hand';o.stumbleT=.35;if(S.isDef)defGain(h,S);else take(S,h);if(!isMatch())toast('Abgeluchst!',S.isDef?'#ff9b9b':'#7CFFB2',.9);}
+  if(Math.random()<.65){const h=ball.hold==='foot'?'foot':'hand';o.stumbleT=.35;if(S.isDef)defGain(h,S);else take(S,h);S.stealT=0;S.stealWind=0;}   // v45: Greifhaltung endet mit dem Ballgewinn, keine Einblendung
   else{   // weggetippt - Ball springt frei in Richtung des Verteidigers
     const away=new V3(S.pos.x-o.pos.x,0,S.pos.z-o.pos.z).normalize();release(o,'loose',null,null);o.charge=null;o.aiCharge=null;
     ball.fromPass=false;ball.pos.y=Math.max(BALL_R,ball.pos.y*.5);ball.vel.set(away.x*3+gauss(),.6,away.z*3+gauss());ball.noPick=o;ball.noPickT=.6;}
@@ -2350,7 +2350,7 @@ function defRoles(){   // v11: bei zwei Verteidigern: einer stellt den Ballführ
 }
 function defUpdate(dt){
   tkMode();
-  for(const p of [...P,...DEFS]){p.tackleCD=Math.max(0,(p.tackleCD||0)-dt);p.blockT=Math.max(0,(p.blockT||0)-dt);p.blockCD=Math.max(0,(p.blockCD||0)-dt);p.stealCD=Math.max(0,(p.stealCD||0)-dt);if(p.spam&&!(p.stealCD>0))p.spam=Math.max(0,p.spam-dt*1.5);}
+  for(const p of [...P,...DEFS]){p.tackleCD=Math.max(0,(p.tackleCD||0)-dt);p.blockT=Math.max(0,(p.blockT||0)-dt);p.blockCD=Math.max(0,(p.blockCD||0)-dt);p.stealCD=Math.max(0,(p.stealCD||0)-dt);if(p.spam&&!(p.stealCD>0))p.spam=Math.max(0,p.spam-dt*1.5);if(ball.owner===p&&(p.stealT>0||p.stealWind>0)){p.stealT=0;p.stealWind=0;p.stealTgt=null;}}   // v45: Abluchs-Timer lief mit Ball nicht ab -> Greifhaltung (gebeugt) blieb hängen
   game.stealCD=Math.max(0,(game.stealCD||0)-dt);
   pokeCheck();
   const n=defCount();DEFS.forEach((X,i)=>X.g.visible=i<n);
@@ -3114,7 +3114,7 @@ function checkEnd(dt){
   const out=(t,kind)=>{if(!(isMatch()&&!game.freiwurf))return false;startStop(kind,t);return true;};   // v16: Aus = sichtbare Unterbrechung   // v12: im Spiel: Aus usw. = Ball für den Torwart der Verteidiger
   if(ball.fenceOut&&!ball.owner){ball.fenceOut=false;   // v12: Ball am Zaun = Aus, der Torwart hat den Ball
     if(out('Aus','goal'))return;
-    if(defActive()&&!game.freiwurf){keeperCatch();keeper.holdT=-.4;toast('Aus – Ball am Zaun','#cccccc',1.0);return;}
+    if(defActive()&&!game.freiwurf){keeperCatch();keeper.holdT=-.4;return;}   // v45: ohne Einblendung
     endAttack('Aus','Ball am Zaun – Torwart hat den Ball','#cccccc',1.4,true);return;}
   if(settings.torraum)for(const f of P)if(inTorraum(f)){keepOut(f.pos,.03);window.__trOut=(window.__trOut||0)+1;}   // v25: kein „Torraum betreten“ mehr - der Torraum ist gesperrt, wer hineingeschoben wird, steht wieder am Rand
   if(ball.cleared&&!ball.owner&&ball.kind!=='lob'){endAttack(null,'','',1.5);return;}   // v9: Ballverlust ohne Texteinblendung
@@ -3261,7 +3261,7 @@ function keeperTurnover(msg){   // Torwart der Verteidiger hat den Ball (gefange
   swapTeams();if(redAtt()&&!autoRed)k2Hints++;
   keeper2.pos.set(-kx,0,-kz);Object.assign(keeper2,{hold:true,holdT:0,aiT:rand(.8,1.5),sel:ctrl,throwAnimT:0});
   Object.assign(ball,{owner:null,kind:'held'});ball.vel.set(0,0,0);ball.pos.copy(k2HandPos());game.kick=true;
-  if(msg)toast(msg,'#cccccc',1.0);   // v15: nur noch der Grund (Aus, Torraum) - kein „Torwart hat den Ball“ (die Banden zeigen den Wechsel)
+  // v45: keine Einblendung mehr   // v15: nur noch der Grund (Aus, Torraum) - kein „Torwart hat den Ball“ (die Banden zeigen den Wechsel)
 }
 function startStop(kind,msg){   // v16/v17: Aus - kurze Unterbrechung. ein: Seitenaus -> Einwurf · goal: über eine Grundlinie -> Ecke oder Abstoß (je nachdem, wer zuletzt dran war)
   const lt=game.lastTouch||game.att,S={kind,t:0,msg,x:ball.pos.x,z:ball.pos.z};
@@ -3271,7 +3271,7 @@ function startStop(kind,msg){   // v16/v17: Aus - kurze Unterbrechung. ein: Seit
   game.state='stop';game.stop=S;
   if(ball.owner){const o=ball.owner;ball.owner=null;ball.kind='loose';ball.vel.copy(o.vel);}
   for(const f of [...P,...DEFS]){f.charge=null;f.armed=null;f.aiCharge=null;f.dpass=null;f.pendingThrow=null;}korbFill=0;
-  if(S.kind==='ein')toast(`Seitenaus – Einwurf ${TEAMS[S.team].name}`,'#cccccc',1.2);   // v28: bei Ecke und Abstoß keine Einblendung mehr
+  // v45: Einwurf ohne Einblendung   // v28: bei Ecke und Abstoß keine Einblendung mehr
 }
 const DEF_DEEP_A=1.6,DEF_DEEP_V=.3,DEF_DEEP_S=1.4,DEF_SAFE_P=.4;   // v28: Tiefe des Deckenden (m): Mann weiter vorn, Tempo Richtung Tor, bewusstes Absichern
 const DEF_SPLIT_LANE=.8,DEF_MATE_DANGER=12,DEF_V_DECK=5.8;   // v18: SPLIT_LANE = Deckender fängt einen Pass nur ab, wenn er so nah an der Passlinie steht · MATE_DANGER = Mann so nah am Tor: nicht aushelfen · V_DECK = Tempo Deckender (vorher 5,2)
@@ -4092,7 +4092,28 @@ function skHud(){
     const ws=(w*100).toFixed(0)+'%',i=el.querySelector('i');if(i.style.width!==ws)i.style.width=ws;
     const cl='sk'+(c?' '+c:'');if(el.className!==cl)el.className=cl;}
 }
-function svHud(){skHud();}   // v44mk
+let nbEl=null;
+function nbFigs(t){return isMatch()?(t===game.att?P:DEFS):(t==='R'?P:[]);}
+function nbHud(){   // v45: Spielernamen wie bei PES 6 - unten links Heim, unten rechts Gast, beim Star die Fähigkeitsleiste
+  if(!nbEl){const st=document.createElement('style');st.textContent="#nb .sd{position:fixed;bottom:14px;display:none;flex-direction:column;gap:4px;pointer-events:none;z-index:5;font-family:'Barlow Condensed','Segoe UI',sans-serif}#nb .sd.L{left:14px;align-items:flex-start}#nb .sd.R{right:14px;align-items:flex-end}#nb .pl{display:flex;flex-direction:column;min-width:170px;padding:3px 10px 4px;background:rgba(8,12,22,.72);border-left:5px solid var(--tc);border-radius:3px;opacity:.72;transition:opacity .15s}#nb .R .pl{border-left:none;border-right:5px solid var(--tc);align-items:flex-end}#nb .pl.on{opacity:1;background:rgba(8,12,22,.9)}#nb .row{display:flex;align-items:baseline;gap:7px;color:#fff;font-weight:800;font-size:19px;letter-spacing:1.5px;text-transform:uppercase;text-shadow:0 1px 3px rgba(0,0,0,.8);white-space:nowrap}#nb .R .row{flex-direction:row-reverse}#nb .no{font-size:14px;opacity:.6}#nb .me{width:9px;height:9px;border-radius:50%;display:none;align-self:center}#nb .pl.hm .me{display:block}#nb .st{color:#ffd76a}#nb .br{position:relative;width:150px;height:6px;margin-top:3px;border-radius:4px;background:rgba(255,255,255,.12);border:1px solid rgba(255,210,90,.5);overflow:hidden}#nb .br i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#9b5cff,#ffcf4a 70%,#fff3b8);transition:width .25s}#nb .sk{display:flex;align-items:center;gap:6px}#nb .R .sk{flex-direction:row-reverse}#nb .kt{font:800 10px system-ui,sans-serif;letter-spacing:.1em;color:#ffd76a;display:none;white-space:nowrap}#nb .full .kt,#nb .arm .kt{display:block}#nb .full .br,#nb .arm .br{box-shadow:0 0 8px 2px rgba(255,205,80,.8);animation:skP 1s ease-in-out infinite}#nb .act .br i{transition:none;background:linear-gradient(90deg,#ffcf4a,#fff3b8)}#nb .used .br{opacity:.3}@keyframes skP{50%{box-shadow:0 0 14px 4px rgba(255,215,90,1)}}body.nbL #pad{bottom:118px}body.inmenu #nb,body.rp #nb{display:none!important}";document.head.appendChild(st);
+    nbEl=document.createElement('div');nbEl.id='nb';nbEl.innerHTML='<div class="sd L"></div><div class="sd R"></div>';document.body.appendChild(nbEl);}
+  const tv=$('tvg'),goalUp=(tv&&tv.classList.contains('on'))||goalQ.length>0;
+  const show=!(typeof menuOpen!=='undefined'&&menuOpen)&&!htOn()&&!RP.on&&!goalUp&&helpEl.style.display==='none'&&(game.state==='play'||game.state==='tipoff'||game.state==='stop');
+  const hf=humanFig(),hd=p2on()?DEFS[dCtrl()]:null;let lOn=false;
+  [['L','R'],['R','B']].forEach(([cls,sl],i)=>{const el=nbEl.children[i],t=isMatch()?sbTeam(sl):(sl==='R'?'R':null),F=t?nbFigs(t).filter(f=>f.g.visible&&f.pname):[];
+    const vis=show&&!!t&&F.length>0;if(el.style.display!==(vis?'flex':'none'))el.style.display=vis?'flex':'none';if(!vis)return;if(cls==='L')lOn=true;
+    const T=TEAMS[t],D=skDef(t),key=t+T.id+F.map(f=>f.pname).join();
+    if(el.dataset.k!==key){el.dataset.k=key;el.style.setProperty('--tc',tcol(t));
+      el.innerHTML=F.map((f,j)=>{const star=f.pl&&f.pl.sk&&D;return `<div class="pl" data-j="${j}"><div class="row"><span class="me"></span><span class="no">${f.num??''}</span><span class="${star?'st':''}">${star?'★ ':''}${f.pname}</span></div>${star?'<div class="sk"><div class="br"><i></i></div><span class="kt"></span></div>':''}</div>`;}).join('');}
+    F.forEach((f,j)=>{const r=el.children[j];if(!r)return;const on=ball.owner===f,hm=f===hf||f===hd;const cl='pl'+(on?' on':'')+(hm?' hm':'');if(r.className!==cl)r.className=cl;
+      if(hm){const m=r.querySelector('.me'),c=hex(hcol(t));if(m.dataset.c!==c){m.dataset.c=c;m.style.background=c;}}
+      const sk=r.querySelector('.sk');if(!sk||!D)return;const S=skS(t);let w,c='';
+      if(S.act>0){w=S.act/D.T;c='act';}else if(S.arm){w=1;c='arm';}else if(S.used){w=0;c='used';}else{w=S.fill;if(w>=1)c='full';}
+      const ws=(w*100).toFixed(0)+'%',ii=sk.querySelector('i');if(ii.style.width!==ws)ii.style.width=ws;const scl='sk'+(c?' '+c:'');if(sk.className!==scl)sk.className=scl;
+      const kt=(isMatch()?humT(t):t==='R'&&!autoRed)?(S.arm?'BEREIT':'L3 + R3'):(S.arm?'BEREIT':'');const ke=sk.lastChild;if(ke.textContent!==kt)ke.textContent=kt;});});
+  document.body.classList.toggle('nbL',lOn);
+}
+function svHud(){nbHud();}   // v45mk
 // ----- Tor-Einblendung erst nach kurzer Verzögerung (nach Latte/Pfosten länger)
 let goalQ=[];
 function goalLater(d,fn){goalQ.push({t:d,fn});}
@@ -4679,7 +4700,7 @@ let choirChk=0;
 function fxUpdate(dt){ledT+=dt;mateArrow();showUpdate(dt);ambUpdate(dt);if((choirChk+=dt)>.5){choirChk=0;musicSwitch();}   // v25: Wechsel in die Chor-Phase (und zurück) automatisch
   if(ledOn)LED_U.uLedT.value=ledT;   // v28: nur noch eine Zahl an den Shader
   if(menuOpen){menuCamT+=dt;const a=menuCamT*.06;camera.position.set(Math.cos(a)*30,13+2*Math.sin(menuCamT*.1),Math.sin(a)*22);camera.lookAt(0,0,0);updateStadium(dt);}}
-window.__se={endMatch,htDismiss:typeof htDismiss!=="undefined"?htDismiss:null,seasonNew,seasonGet,seasonPut,seasonTable,seasonRecord,seasonOpen,seasonPlay,seasonGo,seasonPts,seasonMine,setView:v=>{seasonView=v;},setJust:v=>{seasonJust=v;}};window.__p2={get ctxT(){return ctxT;},SR,SB,useCtx,p2on,get ctrlD(){return ctrlD;}};window.__sv={SV_P:()=>SV_P,SV,svState,svStart,svAdd,eclT,svMaresca,svLupf,skS,skDef,skEv,skUse,skTick,RP,rpGo,rpStop,goalQ:()=>goalQ,SK,plVals,infoOpen,scoreGoal,scoreHoop,afterOver};window.__sp={setMenuPage:v=>{menuPage=v;},kitPageOpen,toggleSettings,renderSettings,get settingsOpen(){return settingsOpen;},aiSide,teamOf,tourGet,tourPut,tourNew,tourPlay,tourRecord,tourAdvance,tourSim,tourOpen,tourAct,get tourRow(){return tourRow;},set tourRow(v){tourRow=v;},get tourDraw(){return tourDraw;},set tourDraw(v){tourDraw=v;},renderMenu,openMenu,endMatch,htDismiss,get menuOpen(){return menuOpen;},SHOW,AMB,ambTarget,showUpdate,fxUpdate,NF,nfLoad,GOAL_X,get vulnVisible(){return vulnM.visible;},saveGet,saveClear,saveMatchNow,resumeMatch,startGo,get menuPage(){return menuPage;},get startSel(){return startSel;},noRings,adSeq:()=>AD_SEQ?AD_SEQ.map(t=>(t.image&&t.image.src||t.name||'?').split('/').pop()).join(','):'null',adTeamKeys:()=>Object.keys(AD_TX.team).join(','),worldScale:()=>world.scale.x,throwErr,k2Throw,keeperThrow,stealPC,aiSprint,tipFinish,endMatch,htOn,htOpen,htDismiss,startTipoff,get tip(){return game.tip;},cornerSwap,kitPageOpen,kitSet,get kitSel(){return settings.kitSel;},openMenu,menuStart,renderMenu,BADGE_OK,choirTeam,musicList,KP,mateArrow,aiKorbStart,aiHurry,korbFenceMiss,stealPC,fieldK,koK,duelK,get vulnA(){return vulnA;},setLedTime:t=>{ledT=t;for(const L of LED)ledDraw(L,t);},tvShow,cornerZones,get ledK(){return ledK;},applyTeams,LEAGUE,openMenu,menuStart,get menuOpen(){return menuOpen;},setLed,recolorFans,shootDirect,keeperSave,startTipoff,startStop,setupEinwurf,get koHints(){return koHints;},aimAdj,setAimHold:v=>{aimHold=v;},throwAtGoal,bandeKeyGet:()=>bandeKey,bandeWood,zeitStrips,possTeam,aggr,mateReq,aiFinishNow,get ownT(){return ownT;},get mateRequest(){return mateRequest;},HOOP,kc,stealStart,flashAt,updateScoreboard,tkMode,pokeCheck,get camD(){return camD;},setAuto:b=>{autoRed=!!b;},startMatch,swapTeams,keeperTurnover,keeper2,isMatch,redAtt,worldFlip,humanFig,world,get TEAMS(){return TEAMS;},aiFinishChoice,k2Throw,bankPass,setStick:(x,z)=>{stickOv=x===null?null:{x,z};},D,D2,DEFS,defCount,keeperDistribute,startFreiwurf,setCtrl,defTackle,attTackle,defClear,korbMod,korbZones,WZ_R,footBanned,STAM_SEG,snd:()=>({files:sndFiles,loaded:Object.fromEntries(Object.entries(sndBuf).map(([k,v])=>[k,v.map(b=>b?+b.duration.toFixed(2):null)])),pick:(n,s)=>{const bufs=sndBuf[n];return bufs.indexOf(bufs[clamp(Math.round(s*(bufs.length-1)),0,bufs.length-1)])}}),ball,P,keeper,game,gate,stats,settings,keys,update,newAttack,keeperCovers,render:()=>(gfxApply(),gfxFollow(),renderer.render(scene,camera)),camera,
+window.__nf=NF;window.__se={endMatch,htDismiss:typeof htDismiss!=="undefined"?htDismiss:null,seasonNew,seasonGet,seasonPut,seasonTable,seasonRecord,seasonOpen,seasonPlay,seasonGo,seasonPts,seasonMine,setView:v=>{seasonView=v;},setJust:v=>{seasonJust=v;}};window.__p2={get ctxT(){return ctxT;},SR,SB,useCtx,p2on,get ctrlD(){return ctrlD;}};window.__sv={SV_P:()=>SV_P,SV,svState,svStart,svAdd,eclT,svMaresca,svLupf,skS,skDef,skEv,skUse,skTick,RP,rpGo,rpStop,goalQ:()=>goalQ,SK,plVals,infoOpen,scoreGoal,scoreHoop,afterOver};window.__sp={setMenuPage:v=>{menuPage=v;},kitPageOpen,toggleSettings,renderSettings,get settingsOpen(){return settingsOpen;},aiSide,teamOf,tourGet,tourPut,tourNew,tourPlay,tourRecord,tourAdvance,tourSim,tourOpen,tourAct,get tourRow(){return tourRow;},set tourRow(v){tourRow=v;},get tourDraw(){return tourDraw;},set tourDraw(v){tourDraw=v;},renderMenu,openMenu,endMatch,htDismiss,get menuOpen(){return menuOpen;},SHOW,AMB,ambTarget,showUpdate,fxUpdate,NF,nfLoad,GOAL_X,get vulnVisible(){return vulnM.visible;},saveGet,saveClear,saveMatchNow,resumeMatch,startGo,get menuPage(){return menuPage;},get startSel(){return startSel;},noRings,adSeq:()=>AD_SEQ?AD_SEQ.map(t=>(t.image&&t.image.src||t.name||'?').split('/').pop()).join(','):'null',adTeamKeys:()=>Object.keys(AD_TX.team).join(','),worldScale:()=>world.scale.x,throwErr,k2Throw,keeperThrow,stealPC,aiSprint,tipFinish,endMatch,htOn,htOpen,htDismiss,startTipoff,get tip(){return game.tip;},cornerSwap,kitPageOpen,kitSet,get kitSel(){return settings.kitSel;},openMenu,menuStart,renderMenu,BADGE_OK,choirTeam,musicList,KP,mateArrow,aiKorbStart,aiHurry,korbFenceMiss,stealPC,fieldK,koK,duelK,get vulnA(){return vulnA;},setLedTime:t=>{ledT=t;for(const L of LED)ledDraw(L,t);},tvShow,cornerZones,get ledK(){return ledK;},applyTeams,LEAGUE,openMenu,menuStart,get menuOpen(){return menuOpen;},setLed,recolorFans,shootDirect,keeperSave,startTipoff,startStop,setupEinwurf,get koHints(){return koHints;},aimAdj,setAimHold:v=>{aimHold=v;},throwAtGoal,bandeKeyGet:()=>bandeKey,bandeWood,zeitStrips,possTeam,aggr,mateReq,aiFinishNow,get ownT(){return ownT;},get mateRequest(){return mateRequest;},HOOP,kc,stealStart,flashAt,updateScoreboard,tkMode,pokeCheck,get camD(){return camD;},setAuto:b=>{autoRed=!!b;},startMatch,swapTeams,keeperTurnover,keeper2,isMatch,redAtt,worldFlip,humanFig,world,get TEAMS(){return TEAMS;},aiFinishChoice,k2Throw,bankPass,setStick:(x,z)=>{stickOv=x===null?null:{x,z};},D,D2,DEFS,defCount,keeperDistribute,startFreiwurf,setCtrl,defTackle,attTackle,defClear,korbMod,korbZones,WZ_R,footBanned,STAM_SEG,snd:()=>({files:sndFiles,loaded:Object.fromEntries(Object.entries(sndBuf).map(([k,v])=>[k,v.map(b=>b?+b.duration.toFixed(2):null)])),pick:(n,s)=>{const bufs=sndBuf[n];return bufs.indexOf(bufs[clamp(Math.round(s*(bufs.length-1)),0,bufs.length-1)])}}),ball,P,keeper,game,gate,stats,settings,keys,update,newAttack,keeperCovers,render:()=>(gfxApply(),gfxFollow(),renderer.render(scene,camera)),camera,
   get points(){return points;},get ctrl(){return ctrl;},get korbFill(){return korbFill;},nets,keeperHome,humanPassPlan,shootDirect,releaseThrow,RED_FROM,CHARGE_TIME,MASTER_TRIM,get master(){return master;}};
 tkMode();
 applyTeams();
