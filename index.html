@@ -138,7 +138,7 @@
   body.inmenu #tvg{display:none}
   #mateArr{position:fixed;left:0;top:0;width:0;height:0;display:none;pointer-events:none;z-index:6;filter:drop-shadow(0 1px 3px rgba(0,0,0,.8))}
   #mateArr i{position:absolute;left:-11px;top:-9px;width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-bottom:18px solid #fff}
-  body.inmenu #mateArr{display:none!important}
+  body.inmenu #mateArr,body.rp #mateArr{display:none!important}
   #menu{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-family:'Segoe UI',system-ui,sans-serif;background:radial-gradient(ellipse at center,rgba(5,10,20,.25),rgba(5,10,20,.8))}
   body.inmenu #menu{display:flex}
   #menu .box{width:min(760px,94vw);background:rgba(8,16,30,.86);border-radius:18px;padding:22px 26px;box-shadow:0 12px 50px rgba(0,0,0,.6)}
@@ -3122,7 +3122,8 @@ function ballInBande(){if(!bandeOn()||ball.pos.y>BANDE_H+.3)return;const m=BZ-BA
 const tHand=new V3();
 function syncHandBall(){
   if(ball.owner&&ball.hold==='pickup'&&!keeper.hold){syncPickBall(ball.owner);return;}   // v48: beim Aufheben sitzt der Ball an der echten Hand
-  const a=ball.owner;if(!a||ball.hold!=='hand'||keeper.hold||a.dribOn||a.lupf)return;
+  const a=ball.owner;if(a&&a.dribOn&&ball.hold==='hand'&&!keeper.hold&&!a.lupf){syncDribBall(a);return;}   // v57: beim Prellen folgt der Ball der echten Hand
+  if(!a||ball.hold!=='hand'||keeper.hold||a.dribOn||a.lupf)return;
   a.g.updateMatrixWorld(true);a.handR.getWorldPosition(tHand);
   if(a.charge&&a.charge.kind==='korb'){   // Korbwurf: beide Hände am Ball, Ball liegt oben zwischen den Händen
     const l=new V3();a.elL.userData.anchor.getWorldPosition(l);tHand.add(l).multiplyScalar(.5);tHand.y+=BALL_R*.35;}   // v25: Hände liegen seitlich am Ball (vorher 1 m auseinander, Ball schwebte)
@@ -3130,6 +3131,10 @@ function syncHandBall(){
   ball.pos.copy(tHand);
 }
 
+const tDr=new V3();
+function syncDribBall(a){a.g.updateMatrixWorld(true);a.handR.getWorldPosition(tDr);world.worldToLocal(tDr);   // v57: Ball springt senkrecht unter der Hand, oben liegt er an der Handfläche
+  const u=(a.dribPh||0)%1,hb=Math.abs(Math.cos(Math.PI*u)),top=clamp(tDr.y-BALL_R*.95,BALL_R,1.3);
+  ball.pos.set(tDr.x,BALL_R+(top-BALL_R)*Math.min(1,hb/.82),tDr.z);ballInBande();}   // im oberen Teil liegt der Ball an der Hand (Hand drückt ihn nach unten)
 const tPk=new V3();
 function syncPickBall(a){a.g.updateMatrixWorld(true);a.handR.getWorldPosition(tPk);world.worldToLocal(tPk);   // v48: Hand greift den Ball wirklich
   const u=clamp(a.pickT/PICK_T,0,1),gy=BALL_R;
@@ -4831,7 +4836,7 @@ let menuCamT=0;
 const arrV=new V3();let arrEl=null;
 function mateArrow(){if(!arrEl)arrEl=document.getElementById('mateArr');const el=arrEl;
   const H=humanFig(),M=H&&(H.isDef?DEFS.find(X=>X!==H&&X.g.visible):other(H));
-  if(menuOpen||!M||!M.g.visible||kc.on||game.state==='stop'||game.state==='tipoff'){el.style.display='none';return;}
+  if(menuOpen||RP.on||!M||!M.g.visible||kc.on||game.state==='stop'||game.state==='tipoff'){el.style.display='none';return;}
   M.g.getWorldPosition(arrV);arrV.y+=1;arrV.project(camera);let x=arrV.x,y=arrV.y;const back=arrV.z>1;if(back){x=-x;y=-y;}
   if(!back&&Math.abs(x)<.97&&Math.abs(y)<.95){el.style.display='none';return;}
   const m=Math.max(Math.abs(x)/.93,Math.abs(y)/.9)||1;x/=m;y/=m;const W=innerWidth,Hh=innerHeight,px=(x+1)/2*W,py=(1-y)/2*Hh;
