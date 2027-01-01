@@ -665,9 +665,10 @@ function gfxRoom(){   // Umgebung für die Reflexe: dunkle Halle, helle Flutlich
   for(const sz of [-1,1]){const t=new THREE.Mesh(new THREE.PlaneGeometry(60,8),em(0x5a4040,1.2));t.position.set(0,5,sz*19.9);t.rotation.y=sz>0?Math.PI:0;s.add(t);}
   const r=new THREE.Mesh(new THREE.PlaneGeometry(30,12),em(0xbcd0ff,1.6));r.rotation.x=Math.PI/2;r.position.y=26.9;s.add(r);
   return s;}
-function gfxFollow(){if(!GFX.on)return;   // Schattenkamera folgt dem Spiel (Ball), damit die Auflösung dort sitzt, wo gespielt wird
+function gfxFollow(){const wf0=world&&world.rotation.y?-1:1;if(fill[0].userData.wf!==wf0){fill[0].userData.wf=wf0;fill[0].position.set(22*wf0,24,-16*wf0);fill[1].position.set(-22*wf0,24,16*wf0);}   // v56: Licht dreht mit der Welt (Kamera wechselt beim Ballwechsel die Hallenseite) - Schatten und Helligkeit bleiben gleich
+  if(!GFX.on){sun.target.position.set(0,0,0);sun.position.set(2*wf0,30,10*wf0);sun.target.updateMatrixWorld();return;}   // Schattenkamera folgt dem Spiel (Ball), damit die Auflösung dort sitzt, wo gespielt wird
   const cx=clamp(ball.pos.x*.7,-14,14),cz=clamp(ball.pos.z*.5,-4,4),wf=world&&world.rotation.y?-1:1,X=cx*wf;
-  for(const [l,ox,oy,oz] of [[sun,16,28,14],[sun2,-22,26,-16]]){l.target.position.set(X,0,cz*wf);l.position.set(X+ox,oy,cz*wf+oz);l.target.updateMatrixWorld();}}
+  for(const [l,ox,oy,oz] of [[sun,16,28,14],[sun2,-22,26,-16]]){l.target.position.set(X,0,cz*wf);l.position.set(X+ox*wf,oy,cz*wf+oz*wf);l.target.updateMatrixWorld();}}
 
 const mkPlane=(w,h,color,x,y,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({color,roughness:.95}));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);return m;};
 const floorBase=mkPlane(140,90,0x1c1e22,5,-0.005,0);   // v22: Umlauf fast schwarz, damit die graue Bande (Ball frei) sich abhebt · v20: Beton 0x3a4048
@@ -682,7 +683,7 @@ function arc(cx,cz,r,t0,tl,w=.08,mat=lineMat){const m=new THREE.Mesh(new THREE.R
 line(-AREA_X1,-FZ,AREA_X1,-FZ);line(-AREA_X1,FZ,AREA_X1,FZ);line(FX0,-FZ,FX0,FZ);line(AREA_X1,-FZ,AREA_X1,FZ);line(-AREA_X1,-FZ,-AREA_X1,FZ);   // v10: ganzes Feld (Gegenseite gespiegelt)
 const fieldA2=mkPlane(AREA_X1-GOAL_X,2*FZ,0x27603a,-(GOAL_X+AREA_X1)/2,0.001,0);fieldA2.userData.floor=true;
 function floorTex(){   // v33: Rasen mit Mähstreifen + feiner Körnung (Graustufen, wird mit der Liga-Farbe multipliziert)
-  const c=document.createElement('canvas');c.width=1024;c.height=256;const x=c.getContext('2d'),N=10;
+  const c=document.createElement('canvas');c.width=1024;c.height=256;const x=c.getContext('2d'),N=11;   // v56: ungerade Streifenzahl - Rasen sieht von beiden Hallenseiten gleich aus
   for(let i=0;i<N;i++){const v=i%2?232:255;x.fillStyle=`rgb(${v},${v},${v})`;x.fillRect(i*c.width/N,0,c.width/N+1,c.height);}
   const d=x.getImageData(0,0,c.width,c.height),a=d.data;for(let i=0;i<a.length;i+=4){const n=(Math.random()-.5)*26;a[i]+=n;a[i+1]+=n;a[i+2]+=n;}x.putImageData(d,0,0);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;}
@@ -2253,7 +2254,7 @@ function stealStep(S,dt){   // true = Figur ist gerade mit Abluchsen beschäftig
 // je näher an seinem Tor desto schwerer), direkt nach dem Anstoß noch schwerer, Teamstärke (str.duel), Strafe fürs Hämmern (spam).
 const TK_OWN0=.38,TK_OWN1=.72,TK_OPP0=.88,TK_OPP1=1.12,TK_KO=.45,TK_KO_T=4,TK_DUEL=.8,DUEL_MIN=.62,DIFF_HOLD=.2,DIFF_SPD=.035,TK_SPAM=.4,TK_RING=.26;
 // v26: Teamstärke spürbar - Tempo, Wurf-/Schussgenauigkeit, Torwart (str.all 0,2 … 1; Einzelwerte speed/direct/block/duel)
-function strOf(f,key){try{const t=isMatch()?teamOf(f):null,L=t&&TEAMS[t]&&TEAMS[t].L;return L?(L.str[key]??L.str.all??.6)+choirK(t):.6;}catch(e){return .6;}}   // v42: + Chor-Schub
+function strOf(f,key){try{const t=isMatch()?teamOf(f):null,L=t&&TEAMS[t]&&TEAMS[t].L;const gk=key==='block'&&f&&(f===keeper||f===keeper2)&&f.pl&&f.pl.gk;return L?(gk||(L.str[key]??L.str.all??.6))+choirK(t):.6;}catch(e){return .6;}}   // v56: eigener Torwartwert (pl.gk)   // v42: + Chor-Schub
 const CHOIR_BOOST=.3;function choirK(t){return t&&isMatch()&&choirTeam()===t?CHOIR_BOOST:0;}   // v42: Chor-Phase - Eclipse spielt bis Spielende wie ein Team mit +30 % Stärke
 const DIFF_U=[-1,-.5,0,.6,1.2],DIFF_NAME=['Anfänger','Amateur','Normal','Profi','Top-Spieler'];   // v42: Schwierigkeit ★…★★★★★ (wie PES 6) - 3 = Stand v41
 function compDiff(){try{if(game&&game.tour){const t=tourGet();if(t&&t.diff)return t.diff;}if(game&&game.season){const x=seasonGet();if(x&&x.diff)return x.diff;}}catch(e){}return 0;}   // v52: Saison/Turnier mit eigener Schwierigkeit
@@ -3260,7 +3261,7 @@ const LEAGUE={
   metro:{name:'Metro United',short:'METRO',shirt:0xd84a4a,acc:0xffffff,shorts:0x1d2430,alt:0xf2f2f2,altAcc:0xd84a4a,gk:0x35b86a,field:0x2f7a45,area:0x27603a,line:0xffffff,
     fans:[0xd84a4a,0xd84a4a,0xc23a3a,0xffffff,0xe9e4d6],str:{all:.6},
     music:['Metro United v1','Metro United v2','Metro United v3','Metro United v4','Court Break v1','Court Break v2','Cyclical Turnaround v1','Cyclical Turnaround v2'],
-    pl:[{n:'Frutes',num:22,spd:.09,hc:0x5a3a20,hs:'long',sk:{id:'drib',need:{ast:3}}},{n:'Pomatski',num:10,hc:0x9a7a45},{n:'Kalm',num:1,hc:0xd8b46a}]},
+    pl:[{n:'Frutes',num:22,spd:.09,hc:0x5a3a20,hs:'long',sk:{id:'drib',need:{ast:3}}},{n:'Pomatski',num:10,hc:0x9a7a45},{n:'Kalm',num:1,hc:0xd8b46a,skin:0xf0d0b4,gk:.8}]},
   eclipse:{name:'Black Eclipse',short:'ECLIPSE',shirt:0x16141c,acc:0x6a2fa0,shorts:0x0f0e14,alt:0x4a2470,altAcc:0x16141c,gk:0x6a2fa0,field:0x2e1a45,area:0x28163c,line:0xffffff,
     fans:[0x111111,0x16141c,0x222026,0x4a2470,0x5b2a86,0x6a2fa0],str:{all:1,speed:.82},
     music:['Black Eclipse v1','Black Eclipse v2','Black Eclipse v3','Black Eclipse v4'],choir:['Black Eclipse v5 w Choir','Black Eclipse v6 w Choir'],show:0x9b3dff,
@@ -3272,7 +3273,7 @@ const LEAGUE={
   vikings:{name:'Vikings',short:'VIKINGS',shirt:0x4a2f1d,acc:0xc9a26b,shorts:0x111111,alt:0xd9c9a3,altAcc:0x4a2f1d,gk:0x2f7a45,field:0x14264f,area:0x112042,line:0x8fd3ff,
     fans:[0x4a2f1d,0x5a3a24,0x3a2416,0x111111,0xb5401c],str:{duel:.9,all:.55},
     music:['Vikings v1','Vikings v2'],
-    pl:[{n:'Svartsson',num:6,hc:0xb5401c},{n:'Ivarsson',num:9,spd:.05,hc:0xa8381a,hs:'long',sk:{id:'bers',need:{win:6}}},{n:'Arnsson',num:1,hc:0xb5401c}]},
+    pl:[{n:'Svartsson',num:6,hc:0xb5401c,skin:0xf0d0b4},{n:'Ivarsson',num:9,spd:.05,hc:0xa8381a,skin:0xf2d6bc,hs:'long',sk:{id:'bers',need:{win:6}}},{n:'Arnsson',num:1,hc:0xb5401c,skin:0xeecbae}]},
   galacticos:{name:'Galacticos',short:'GALACTICOS',shirt:0xf4f4f2,acc:0xd4af37,shorts:0xf4f4f2,alt:0x1d1f24,altAcc:0xd4af37,gk:0xd4af37,field:0x2a2c33,area:0x25272d,line:0xd4af37,
     fans:[0xffffff,0xffffff,0xf4f4f2,0xe9e9e9,0x1a1a1a],str:{all:.85,direct:.9},
     music:['Galacticos v1','Galacticos v2'],
@@ -3315,6 +3316,7 @@ function humanFig(){return isMatch()&&!redAtt()?DEFS[ctrl]:P[ctrl];}
 const numCache={};function numT(n,c='#fff'){const k=n+c;return numCache[k]||(numCache[k]=numTex(n,c));}
 const stripeCache={};function stripeTex(a,b){const k=a+'_'+b;if(stripeCache[k])return stripeCache[k];const c=document.createElement('canvas');c.width=128;c.height=8;const x=c.getContext('2d');
   for(let i=0;i<16;i++){x.fillStyle='#'+(i%2?b:a).toString(16).padStart(6,'0');x.fillRect(i*8,0,8,8);}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return stripeCache[k]=t;}   // v23: Streifen-Trikot (Warriors)
+function plSkin(p){let h=0;for(const ch of (p.n||''))h=(h*31+ch.charCodeAt(0))>>>0;return ATH_LOOKS[h%ATH_LOOKS.length][0];}   // v56: Hautfarbe gehört zum Spieler, nicht zur Figur (vorher wechselte sie beim Ballwechsel/Torwartfang)
 function setLook(f,col,num,T,pi){   // v23: Trikot, Hose, Stutzen, Nummernfarbe, Haare/Frisur, Haut, Schnäuzer, goldene Schuhe je Spieler
   const st=T&&pi!=null&&pi<2?T.stripe:null;
   f.lk={c:col,s:T?(pi===2?0x1d2430:T.shorts):0x1d2430,k:T&&pi!=null&&pi<2?T.sock:col,a:T?T.acc:0xffffff};   // v32: Farben für die Testfigur
@@ -3327,7 +3329,7 @@ function setLook(f,col,num,T,pi){   // v23: Trikot, Hose, Stutzen, Nummernfarbe,
   const nc=lum(col)>.55?'#15171c':'#fff',nk=num+nc;
   if(num!=null&&f.numKey!==nk){f.num=num;f.numKey=nk;f.back.material.map=numT(num,nc);f.back.material.needsUpdate=true;}
   const p=T&&pi!=null?T.pl[pi]:null;if(!p)return;f.pname=p.n;f.pl=p;
-  f.hairM.color.setHex(p.hc??0x2a1a10);if(p.skin)f.skinM.color.setHex(p.skin);else if(f.skin0!=null)f.skinM.color.setHex(f.skin0);
+  f.hairM.color.setHex(p.hc??0x2a1a10);f.skinM.color.setHex(p.skin??plSkin(p));
   const hs=p.hs||'short';f.hairCap.visible=hs!=='bald';f.longH.visible=hs==='long';f.midH.visible=hs==='mid';f.stache.visible=!!p.stache;
   if(p.gold){f.shoe.color.setHex(0xd4af37);f.shoe.metalness=.85;f.shoe.roughness=.28;}else{f.shoe.color.setHex(0x15171c);f.shoe.metalness=0;f.shoe.roughness=.45;}}
 function applyLooks(){const a=game.att,d=a==='R'?'B':'R';for(let i=0;i<2;i++){setLook(P[i],TEAMS[a].c,TEAMS[a].n[i],TEAMS[a],i);setLook(DEFS[i],TEAMS[d].c,TEAMS[d].n[i],TEAMS[d],i);}setLook(keeper,TEAMS[d].k,null,TEAMS[d],2);setLook(keeper2,TEAMS[a].k,null,TEAMS[a],2);}
@@ -4369,7 +4371,7 @@ function rpStop(){
 // ----- v43: Menü - Spielerwerte & Fähigkeiten
 const v99=x=>clamp(Math.round(x),1,99);
 function plVals(id,i){const L=LEAGUE[id],s=L.str,p=L.pl[i],a=s.all??.6;
-  if(i===2)return [['Halten',v99(20+(s.block??a)*75)]];
+  if(i===2)return [['Halten',v99(20+(p.gk??s.block??a)*75)]];
   const sp=STR_SPD[0]+STR_SPD[1]*(s.speed??a)+(p.spd||0),sd=Math.max(.45,STR_SD[0]-STR_SD[1]*(s.direct??a));
   return [['Tempo',v99(30+(sp-.8)*150)],['Schuss',v99(99-(sd-.45)*75)],['Zweikampf',v99(20+(s.duel??a)*75)],['Abwehr',v99(20+(s.block??a)*75)]];}
 let infoCss=false;
@@ -4873,7 +4875,7 @@ function showUpdate(dt){const t=showTeam();const want=t?1:0;if(t)SHOW.team=t;
 // v36: Stimmung - leises Grundrauschen der Fans (Dauerschleife), schwillt an, wenn das Heimteam Richtung Tor drückt; der Gast bekommt nur ein dünnes
 //  Anschwellen. Später durch echte Aufnahmen ersetzbar (sounds.json: "crowdLoop"). Lautstärke folgt sanft (ca. 1 s).
 const AMB={lvl:0,dbg:0,L:null,C:null,chK:0,drumT:14,drum:null,rufT:9,dn:0};   // v51: echte Fan-Aufnahmen statt Platzhalter (alte Rausch-Stimmung ist aus)
-const AMB_G=.42,AMB_CH=.36,AMB_DR=.11,AMB_RUF=.55;window.__amb=AMB;window.__footW=(p)=>footW(p);window.__diffLvl=()=>diffLvl();window.__cam=()=>({camera,draw:()=>renderer.render(scene,camera)});window.__stealPC=(a,b)=>stealPC(a,b);window.__v54={spdK,duelK,strOf,diffU,teamOf,get DEFS(){return DEFS;},get keeper2(){return keeper2;},get keeper(){return keeper;}};window.__zsp=()=>zeitspielAtt();window.__toast=t=>toast(t);   // v51: Pegel Grundgeräusch / Gesänge / Trommeln (nie volle Lautstärke) / Rufe
+const AMB_G=.42,AMB_CH=.36,AMB_DR=.11,AMB_RUF=.55;window.__amb=AMB;window.__footW=(p)=>footW(p);window.__diffLvl=()=>diffLvl();window.__cam=()=>({camera,draw:()=>renderer.render(scene,camera)});window.__stealPC=(a,b)=>stealPC(a,b);window.__v56={gfxFollow,gfxApply,sun,fill,strOf,keeper,keeper2};window.__v54={spdK,duelK,strOf,diffU,teamOf,get DEFS(){return DEFS;},get keeper2(){return keeper2;},get keeper(){return keeper;}};window.__zsp=()=>zeitspielAtt();window.__toast=t=>toast(t);   // v51: Pegel Grundgeräusch / Gesänge / Trommeln (nie volle Lautstärke) / Rufe
 function ambTarget(){if(menuOpen||!isMatch()||!game.matchOn&&!location.search.includes('test'))return 0;
   if(game.state!=='play'&&!(game.cheerT>0))return .6;
   const home=game.att===homeTeam(),x=clamp((ball.pos.x+2)/(GOAL_X-2),0,1);   // 0 = Mittellinie, 1 = am Tor (Angriff immer Richtung +x)
