@@ -22,6 +22,8 @@
   .sq{display:inline-block;width:.76em;height:.76em;border:.11em solid currentColor;border-radius:.1em;box-sizing:border-box;vertical-align:-.06em;overflow:hidden;text-indent:-9em;line-height:0;margin:0 .04em}   /* v49: Viereck so groß wie X */
   #help b{display:inline-block;min-width:96px;color:#9fd3ff}
   #pad{left:12px;bottom:12px;font-size:13px;line-height:1.5}
+  #padIcons{position:fixed;right:18px;bottom:16px;display:none;gap:10px;z-index:30;pointer-events:none}body.inmenu #padIcons{display:flex}
+  #padIcons i{width:46px;height:29px;background:url("data:image/svg+xml,%3Csvg%20viewBox%3D%270%200%2064%2040%27%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%3E%3Cpath%20fill%3D%27white%27%20d%3D%27M18%204h28c8%200%2012%205%2014%2014l3%2012c1%206-4%209-8%206l-7-7H16l-7%207c-4%203-9%200-8-6l3-12C6%209%2010%204%2018%204z%27/%3E%3Cg%20fill%3D%27black%27%20opacity%3D%27.55%27%3E%3Crect%20x%3D%2713%27%20y%3D%2713%27%20width%3D%273%27%20height%3D%2710%27%20rx%3D%271%27/%3E%3Crect%20x%3D%279.5%27%20y%3D%2716.5%27%20width%3D%2710%27%20height%3D%273%27%20rx%3D%271%27/%3E%3Ccircle%20cx%3D%2746%27%20cy%3D%2713.5%27%20r%3D%272.2%27/%3E%3Ccircle%20cx%3D%2751%27%20cy%3D%2718%27%20r%3D%272.2%27/%3E%3Ccircle%20cx%3D%2741%27%20cy%3D%2718%27%20r%3D%272.2%27/%3E%3Ccircle%20cx%3D%2746%27%20cy%3D%2722.5%27%20r%3D%272.2%27/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;opacity:.22;transition:opacity .3s}#padIcons i.on{opacity:.95}   /* v52: Controller-Symbole statt Text */
   #dist{left:50%;top:12px;transform:translateX(-50%);font-size:15px;display:none;white-space:nowrap}
   #msg{position:fixed;left:50%;top:24%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .15s}
   #msg .t{font-size:68px;font-weight:900;text-shadow:0 4px 18px rgba(0,0,0,.6)}
@@ -293,6 +295,7 @@
   #settings h2{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:900;font-size:30px;letter-spacing:1px;margin:0 0 8px}
   body.setopen #menu .box{filter:blur(4px) brightness(.6)}
   #settings .srows{display:flex;flex-direction:column;gap:2px}
+  #settings{width:min(640px,94vw);min-width:0;height:min(700px,92vh);box-sizing:border-box}   /* v52: alle Tabs gleich groß */
   #settings .row{position:relative;padding:3px 12px;border-radius:8px;font-size:14px;font-weight:500;border:1px solid transparent}
   #settings .row:nth-child(odd){background:rgba(255,255,255,.025)}
   #settings .row.sel{background:linear-gradient(90deg,rgba(124,255,178,.16),rgba(62,198,255,.06));border-color:rgba(124,255,178,.5)}
@@ -332,6 +335,7 @@
   <table id="stats"></table>
 </div>
 <div id="pad" class="panel"></div>
+<div id="padIcons"><i></i><i></i></div>
 <div id="help" class="panel" style="display:none">
   <div><b>L-Stick</b>laufen · zielen (Pass-Richtung, Ecke)</div>
   <div><b>R1</b>Sprint – 5 Segmente: leeres Segment = 3 s Pause, nach dem 5. erst wieder voll laden (neuer Angriff = voll)</div>
@@ -413,7 +417,7 @@ const KORB_FILL_TIME=1.1,CHARGE_TIME=0.68,PASS_TIME=0.85,DIREKT_TIME=0.45,RED_FR
 // ================= Einstellungen =================
 const SKEY='sportspiel-settings-v9';   // v11: Schlüssel bleibt, 'defender' wird beim Laden in 0/1/2 umgerechnet
 //   // v9: neuer Schlüssel, damit die 2-Pass-Regel bei allen wieder an ist
-const DEFAULTS={passRule:true,ctrl:'switch',green:1,keeper:1,keeperLine:true,cam:'both',power:1,speed:1,torraum:true,gate:false,volume:1,music:.5,diff:3,footBan:true,defender:0,bande:false,mode:'training',duel:'zweikampf',team:'metro',opp:'vikings',home:true,kit:'HHH',look:'klassisch',gfx:'real',show:'an',replay:'volkorb',skReady:false};   // v23: Team, Gegner, Heim/Auswärts (Hauptmenü)
+const DEFAULTS={passRule:true,ctrl:'switch',green:1,keeper:1,keeperLine:true,cam:'both',power:1,speed:1,torraum:true,gate:false,volume:1,music:1,diff:3,footBan:true,defender:0,bande:false,mode:'training',duel:'zweikampf',team:'metro',opp:'vikings',home:true,kit:'HHH',look:'klassisch',gfx:'real',show:'an',replay:'volkorb',skReady:false};   // v23: Team, Gegner, Heim/Auswärts (Hauptmenü)
 let settings=Object.assign({},DEFAULTS);
 try{const cur=localStorage.getItem(SKEY);
   if(cur)Object.assign(settings,JSON.parse(cur));
@@ -424,6 +428,7 @@ try{const cur=localStorage.getItem(SKEY);
     Object.assign(settings,{passRule:true,torraum:true});   // v9: 2-Pass-Regel und gesperrter Torraum als Standard
   }}catch(e){}
 settings.gate=false;
+if(!settings.mus100){if(settings.music===.5)settings.music=1;settings.mus100=true;}   // v52: Musik-Standard 100 % (alter Standard 50 % wird einmalig hochgesetzt)
 settings.look='klassisch';   // v34: neue Figuren (v33) zurückgenommen - immer die klassische Figur
 if(!['zweikampf','aus','alt'].includes(settings.duel))settings.duel='zweikampf';delete settings.tackle;   // v14: Zweikampf-Modus ersetzt die Tackling-Einstellung
 settings.defender=settings.defender===2?2:settings.defender?1:0;   // v11: bool -> Anzahl   // v8: bewegliches Tor vor dem Korb entfernt
@@ -1364,7 +1369,7 @@ function renderSettings(){
 }
 settingsEl.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){setTab=+t.dataset.tab;selIdx=0;renderSettings();}});
 function toggleSettings(){settingsOpen=!settingsOpen;musicPauseSet(settingsOpen&&!(typeof menuOpen!=='undefined'&&menuOpen));settingsEl.style.display=settingsOpen?'block':'none';document.body.classList.toggle('setopen',settingsOpen);if(settingsOpen){setTab=0;selIdx=0;renderSettings();}
-  if(settingsOpen&&isMatch()){padEl.style.display='';padEl.innerHTML=(padName?'🎮 '+(/dualsense|054c/i.test(padName)?'DualSense':'Controller')+' verbunden':'Kein Controller erkannt – drück eine Taste am Controller');lastPadTxt='#';}}   // v14: Controller-Status nur im Menü
+}   // v52: keine Controller-Texte mehr (nur Symbole im Hauptmenü)
 function handleSettings(){
   let changed=false;const nT=sTabs().length;
   if(pressed('l1')){setTab=(setTab+nT-1)%nT;selIdx=0;changed=true;}   // v46: L1 = Tab zurück, L2 (oder R1) = Tab vor
@@ -1408,7 +1413,7 @@ function clampSpot(v){v.x=clamp(v.x,FX0+1,GOAL_X-1);v.z=clamp(v.z,-FZ+.8,FZ-.8);
 const rightOf=p=>new V3(-p.face.z,0,p.face.x);
 function release(p,kind,shotType=null,target=null){
   const kf=ball.owner===p&&ball.hold==='foot'&&(kind==='shot'||kind==='pass'||kind==='lob')&&!game.freiwurf;ball.kFoot=kf;ball.kHold=0;   // v48: Schuss/Pass vom Fuß - Ball fliegt erst, wenn der Fuß ihn trifft
-  ball.owner=null;ball.runRoll=false;ball.kind=kind;ball.shotType=shotType;ball.shooter=p;ball.target=target;ball.fromPos=p.pos.clone();   // v28: Schussort für die Halbzeit-Übersicht
+  ball.owner=null;ball.kRe=null;ball.kVol=null;p.kickLean=0;p.kickUp=0;ball.runRoll=false;ball.kind=kind;ball.shotType=shotType;ball.shooter=p;ball.target=target;ball.fromPos=p.pos.clone();   // v28: Schussort für die Halbzeit-Übersicht
   if(game.freiwurf)p.fwHold=FW_HOLD;   // v26: nach dem Freiwurf stehen bleiben, Arme runter (unabhängig davon, wie lange game.freiwurf gilt)
   skRelease(p,kind,shotType);if(kf){ball.kHold=K_HOLD;ball.kPos=ball.pos.clone();}ball.noPick=p;ball.noPickT=.4;ball.svShot=false;ball.svRes=null;ball.shotTime=game.t;ball.shotId=(ball.shotId||0)+1;
   ball.netHit=false;ball.freePass=false;ball.foot=false;ball.fromLob=false;ball.cleared=false;ball.fenceOut=false;ball.defTry=false;ball.defTry2=false;ball.defTryT=null;ball.defTry2T=null;ball.defTryB=false;ball.defTry2B=false;ball.icTry=-1;ball.swish=false;ball.weakF=1;ball.vZone=null;ball.inWZ=false;
@@ -1627,7 +1632,7 @@ const volleyZone=p=>p<VOL_W?'weak':p<VOL_R1?'red1':p<VOL_G?'green':'red2';
 const korbZone=pos=>{const d=Math.hypot(pos.x-HOOP.x,pos.z-HOOP.z);return d<15?0:d<20?1:d<25?2:3;};
 function volleyHeight(p){return clamp(.3+Math.min(p,VOL_G)/VOL_G*1.45,.3,1.75);}
 function shootDirect(p,power,aimZ,qt,label){
-  const y=ball.pos.y,volley=y>.35,dh=footDist(p);
+  const y=ball.pos.y,volley=y>.35,dh=footDist(p);ball.kIn0=ball.vel.clone();
   const qh=volley?1-.35*clamp(Math.abs(y-.85)/.9,0,1):1;
   const q=qt*qh*(1-.3*clamp(dh/.85,0,1));
   const from=ball.pos.clone();
@@ -1653,15 +1658,15 @@ function shootDirect(p,power,aimZ,qt,label){
   if(back>0&&!miss&&Math.random()<VOL_BACK_MISS*back){miss=true;   // v12: verunglückt (Drehung) - drüber oder vorbei
     if(Math.random()<.5){ty=GOAL_H+.2+Math.random()*1.2;}else{const sg=Math.random()<.5?-1:1;ty=clamp(.4+Math.random()*1.3,.25,1.9);tzz=sg*(GOAL_HW+.2+Math.random()*1.4);}}
   if(back>0)spd*=1-.12*back;
-  launchTo(from,new V3(GOAL_X,Math.max(BALL_R,ty),tzz),spd*settings.power);
-  release(p,'shot','direkt');ball.foot=true;ball.isLob=false;ball.wasVolley=volley;ball.red=vz.startsWith('red')?1:0;ball.shotPower=power;ball.vZone=vz;ball.inWZ=inWurfZone(p);
+  const kT=new V3(GOAL_X,Math.max(BALL_R,ty),tzz),kS=spd*settings.power;launchTo(from,kT,kS);
+  release(p,'shot','direkt');ball.kRe=f=>launchTo(f,kT,kS);   ball.foot=true;ball.isLob=false;ball.wasVolley=volley;ball.red=vz.startsWith('red')?1:0;ball.shotPower=power;ball.vZone=vz;ball.inWZ=inWurfZone(p);   // v52: beim Fußkontakt von dort aus aufs selbe Ziel
   ball.weakF=vz==='weak'?VOL_WEAK_ZONE[korbZone(p.pos)]:1;ball.volBack=back;
   if(volley){keeper.react+=.09;keeper.err*=1.6;}else{keeper.react=Math.max(.1,keeper.react-.02);keeper.err*=.85;}stats.direkt.v++;updateStatsHUD();
-  p.kickT=p.kickT0=.28;p.kickH=volley?1.1+y*.55:1.15;sfx('kick',power);
+  p.kickT=p.kickT0=.28;kickSet(p,y,1.15);sfx('kick',power);kickContact(p);   // v52: hoher Ball - Oberkörper weiter zurück, Bein höher
 }
 function lobShot(p,power,aimZ,kind){
   // Heber: hoher, langsamer Bogen, soll knapp unter die Latte fallen. Gutes Timing (Leiste 45–75 %) = genau.
-  const hand=kind==='wurf';
+  const hand=kind==='wurf';if(!hand)ball.kIn0=ball.vel.clone();
   const from=hand?p.pos.clone().addScaledVector(p.face,.2).setY(1.9+(p.jumpH||0)):ball.pos.clone();
   const tz=aimToZ(aimZ)*.85;
   const dist=Math.hypot(GOAL_X+.25-from.x,tz-from.z);
@@ -1672,11 +1677,11 @@ function lobShot(p,power,aimZ,kind){
   const tx=GOAL_X-.1+lenErr+gauss()*(.15+(1-qual)*.6);
   const tgt=new V3(tx,1.35,tz+gauss()*(.12+.01*dist));
   ball.pos.copy(from);ball.vel.set((tgt.x-from.x)/T,(tgt.y-from.y+.5*G*T*T)/T,(tgt.z-from.z)/T);
-  release(p,'shot',hand?'wurf':'direkt');ball.foot=!hand;ball.isLob=true;ball.inWZ=inWurfZone(p);ball.lobQual=qual*clamp(1.25-sweet*.55,0,1);ball.lobOut=clamp(KEEPER_X-keeper.x,0,1.3);
+  release(p,'shot',hand?'wurf':'direkt');if(!hand)ball.kRe=f=>{ball.pos.copy(f);ball.vel.set((tgt.x-f.x)/T,(tgt.y-f.y+.5*G*T*T)/T,(tgt.z-f.z)/T);};ball.foot=!hand;ball.isLob=true;ball.inWZ=inWurfZone(p);ball.lobQual=qual*clamp(1.25-sweet*.55,0,1);ball.lobOut=clamp(KEEPER_X-keeper.x,0,1.3);   // v52
   // Keeper kann über den Kopf nur erreichen, wenn er nah an der Linie steht
   keeper.react+=.08;
   stats[hand?'wurf':'direkt'].v++;updateStatsHUD();
-  if(hand){p.throwT=.3;sfx('throw');}else{p.kickT=p.kickT0=.28;p.kickH=.9;sfx('kick',.3);}
+  if(hand){p.throwT=.3;sfx('throw');}else{const y0=from.y;p.kickT=p.kickT0=.28;kickSet(p,y0,.9);sfx('kick',.3);kickContact(p);}   // v52
 }
 function korbShot(p){
   const from=p.pos.clone().addScaledVector(p.face,.15);from.y=2.25;
@@ -2249,7 +2254,8 @@ const TK_OWN0=.38,TK_OWN1=.72,TK_OPP0=.88,TK_OPP1=1.12,TK_KO=.45,TK_KO_T=4,TK_DU
 function strOf(f,key){try{const t=isMatch()?teamOf(f):null,L=t&&TEAMS[t]&&TEAMS[t].L;return L?(L.str[key]??L.str.all??.6)+choirK(t):.6;}catch(e){return .6;}}   // v42: + Chor-Schub
 const CHOIR_BOOST=.3;function choirK(t){return t&&isMatch()&&choirTeam()===t?CHOIR_BOOST:0;}   // v42: Chor-Phase - Eclipse spielt bis Spielende wie ein Team mit +30 % Stärke
 const DIFF_U=[-1,-.5,0,.6,1.2],DIFF_NAME=['Anfänger','Amateur','Normal','Profi','Top-Spieler'];   // v42: Schwierigkeit ★…★★★★★ (wie PES 6) - 3 = Stand v41
-function diffLvl(){const d=+settings.diff;return d>=1&&d<=5?Math.round(d):3;}
+function compDiff(){try{if(game&&game.tour){const t=tourGet();if(t&&t.diff)return t.diff;}if(game&&game.season){const x=seasonGet();if(x&&x.diff)return x.diff;}}catch(e){}return 0;}   // v52: Saison/Turnier mit eigener Schwierigkeit
+function diffLvl(){const d=+(compDiff()||settings.diff);return d>=1&&d<=5?Math.round(d):3;}
 function diffU(f){try{return isMatch()&&!p2on()&&f&&teamOf(f)==='B'?DIFF_U[diffLvl()-1]:0;}catch(e){return 0;}}   // wirkt nur auf das Gegner-Team (B)
 function strK(f,key){return 1+STR_DEF*(strOf(f,key)-.6);}   // v42: Teamstärke auch beim Abfangen/Blocken/Spitzeln (Eclipse +24 %, Vanillas -24 %)
 const STR_SPD=[.84,.32],STR_SD=[1.42,.85],STR_GK=1,STR_DEF=1;   // v42: Teamstärke spürbarer (vorher .88/.24, 1.32/.55, GK .55)
@@ -2991,6 +2997,8 @@ function onBounce(vy){
   if(ball.kind==='lob'||ball.kind==='throwpass'){ball.kind='loose';}
 }
 function updateBall(dt){
+  if(ball.kHold>0&&!ball.owner&&ball.kVol){ball.kHold-=dt;   // v52: Volley/Direktschuss - Ball wird in den Fuß geführt (kickFollow nach der Pose), Abflug beim Treffer
+    if(ball.kHold<=0){ball.kHold=0;const v0=ball.kOutV;ball.kVol=null;if(ball.kRe)ball.kRe(ball.pos.clone());else ball.vel.copy(v0);ball.kRe=null;}return;}
   if(ball.kHold>0&&!ball.owner){ball.kHold-=dt;if(ball.kPos)ball.pos.copy(ball.kPos);return;}   // v48: Ball wartet auf den Fuß (Geschwindigkeit bleibt gespeichert)
   if(keeper.hold){ball.pos.copy(keeperHandPos());ball.vel.set(0,0,0);return;}
   if(keeper2.hold){ball.pos.copy(k2HandPos());ball.vel.set(0,0,0);return;}
@@ -3059,8 +3067,8 @@ function directPassExec(p,mode,power){
   const type=mode==='lob'?'lob':'flat',m=mode==='lob'?'man':mode;
   const sx=inp.mag>.3?inp.mx:0,sz=inp.mag>.3?inp.mz:0;
   ball.owner=null;ball.hold='foot';p.directPass=true;
-  doPass(p,type,Math.max(DPASS_MIN,power),sx,sz,mode==='run'?0:.07,m);p.directPass=false;
-  p.kickT=p.kickT0=.26;p.kickH=mode==='lob'?1.15:.75;p.dpass=null;p.charge=null;
+  const y0=ball.pos.y;ball.kIn0=ball.vel.clone();doPass(p,type,Math.max(DPASS_MIN,power),sx,sz,mode==='run'?0:.07,m);p.directPass=false;
+  p.kickT=p.kickT0=.26;kickSet(p,y0,mode==='lob'?1.15:.75);p.dpass=null;p.charge=null;kickContact(p);   // v52: Fuß trifft den Ball sichtbar
 }
 function directChecks(){
   if(game.state!=='play'||!redAtt())return;
@@ -3546,7 +3554,7 @@ function startMatch(){
 function stopPlay(dur){game.state='over';game.overT=dur;for(const f of [...P,...DEFS]){f.charge=null;f.armed=null;f.aiCharge=null;f.dpass=null;}keeper2.hold=false;korbFill=0;updateStatsHUD();}
 const scoreTxt=()=>`${TEAMS.R.short} ${game.score.R} : ${game.score.B} ${TEAMS.B.short}`;
 function halfLeft(){return Math.max(0,game.clock-(game.half===1?MATCH_T/2:0));}
-let cdLast=99;
+let cdLast=99;{const e=$('cd');if(e)e.addEventListener('animationend',()=>{e.classList.remove('go');e.textContent='';});}   // v52: nach dem Aufblinken Zahl + Animation entfernen - sonst spielt der Browser sie nach der Wiederholung (display:none -> sichtbar) erneut ab (alte „1“)
 function endCountdown(){   // v18: letzte 10 s pro Halbzeit: Ticken jede Sekunde, große Zahl, Uhr rot pulsierend
   const r=Math.ceil(halfLeft());if(r>10||r<1){cdLast=r>10?99:cdLast;return;}
   if(r!==cdLast){cdLast=r;sfx('tick',r);   // v19: kein Text „Noch 10 Sekunden“ mehr
@@ -3649,6 +3657,14 @@ function htPose(p,t){const u=(htOpen.t||0)+p.idx*2.3+(p.isDef?1.1:0),L=HT_ACT[p.
   else if(a==='crouch'){t.hL=t.hR=.75*e;t.kL=t.kR=-1.25*e;t.bob=-.2*e;t.lean=0;t.sLz=t.sRz=.75*e;t.sLx=.12;t.sRx=-.12;t.eL=t.eR=.35;if(hd)hd.set(0,0,-.45*e);}   // Hocke, Hände auf den Knien
   else if(a==='sit'){t.hL=t.hR=1.5*e;t.kL=t.kR=-.45*e;t.bob=-.8*e;t.lean=-.12*e;t.sLz=t.sRz=-.55*e;t.sLx=.2;t.sRx=-.2;t.eL=t.eR=.1;if(hd)hd.set(0,.1*s2,-.5*e);}   // auf dem Boden sitzen, abgestützt, Blick nach unten
   return a;}
+const KC_T=.1;   // v52: Kontaktphase Volley/Direktschuss - Ball fliegt 0,1 s in den Fuß, startet erst beim Treffer
+const KH_TAB=[[.25,.68],[.4,.9],[.57,1.13],[.76,1.35],[.96,1.58],[1.1,1.8]];   // v52: Fußhöhe -> Hüftwinkel (gemessen am Modell)
+function kickFor(y){if(y<=KH_TAB[0][0])return {kh:KH_TAB[0][1]/.75,up:0};for(let i=1;i<KH_TAB.length;i++){const [y1,h1]=KH_TAB[i],[y0,h0]=KH_TAB[i-1];if(y<=y1)return {kh:lerp(h0,h1,(y-y0)/(y1-y0))/.75,up:0};}return {kh:1.8/.75,up:Math.min(.55,y-1.1)};}
+function kickSet(p,y,base){if(y>.35){const k=kickFor(y+.04);p.kickH=Math.max(base,k.kh);p.kickUp=k.up;}else{p.kickH=base;p.kickUp=0;}p.kickLean=clamp((y-.6)/.9,0,1)*.5;}   // v52: Bein so hoch wie der Ball, bei sehr hohen Bällen Absprung
+function kickFollow(){const p=ball.kVol;if(!p||!(ball.kHold>0)||ball.owner)return;const e=clamp(1-ball.kHold/KC_T,0,1),w=e*e*(3-2*e);   // v52: nach der Pose - Ball in den Fuß führen
+  const a=ball.kPos.clone().addScaledVector(ball.kIn,KC_T*e),f=footW(p).addScaledVector(p.face,BALL_R+.02);f.y=Math.max(BALL_R,f.y+.03);ball.pos.copy(a.lerp(f,w));}
+function kickContact(p){if(game.freiwurf||!p||!p.kneeR)return;ball.kHold=KC_T;ball.kPos=ball.pos.clone();ball.kOutV=ball.vel.clone();ball.kVol=p;ball.kIn=(ball.kIn0||new V3()).clone();}
+function footW(p,out){const k=p.kneeR;k.updateWorldMatrix(true,false);const v=(out||new V3()).set(.08,-.44,0).applyMatrix4(k.matrixWorld);if(world.rotation.y){v.x=-v.x;v.z=-v.z;}return v;}   // v52: Spann/Schuh des Schussbeins (Spielkoordinaten)
 function poseAthlete(p,dt){
   if(htOn()&&p.htMood){const t={...POSE0};p.htAct=htPose(p,t);applyPose(p,t,dt,7);p.g.position.set(p.pos.x,0,p.pos.z);p.g.rotation.set(0,Math.atan2(-p.face.z,p.face.x),0);p.root.rotation.x=0;p.root.rotation.y=p.pose.tw;return;}
   if(p.htMood){p.htMood=null;if(p.head)p.head.rotation.set(0,0,0);}
@@ -3696,9 +3712,9 @@ function poseAthlete(p,dt){
     if(u<.22){const a=u/.22;hip=lerp(-.55,-.95,a);knee=lerp(-1.3,-1.9,a);}
     else if(u<.5){const a=(u-.22)/.28,e=a*a*(3-2*a);hip=lerp(-.95,kh*.75,e);knee=lerp(-1.9,-.12,Math.min(1,a*1.3));}
     else{const a=(u-.5)/.5;hip=lerp(kh*.75,kh,Math.min(1,a*2))*(1-a*a)+(.1*a*a);knee=lerp(-.12,-.55,a);}
-    t.hR=hip;t.kR=knee;t.hL=.15-.1*Math.sin(u*Math.PI);t.kL=-.3-.15*Math.sin(u*Math.PI);
+    t.hR=hip;t.kR=knee;t.hL=.15-.1*Math.sin(u*Math.PI);t.kL=-.3-.15*Math.sin(u*Math.PI);const kl=p.kickLean||0;
     t.sLx=.85;t.sLz=lerp(.5,-.3,u);t.sRx=-.6;t.sRz=lerp(-.4,.6,u);t.eL=.5;t.eR=.4;
-    t.tw=lerp(.3,-.35,clamp((u-.15)/.5,0,1));t.lean=u<.5?-.14:-.14+.2*(u-.5)*2;t.bob=-.05*Math.sin(u*Math.PI)+(u>.55?.05*Math.sin((u-.55)/.45*Math.PI):0);}
+    t.tw=lerp(.3,-.35,clamp((u-.15)/.5,0,1));t.lean=(u<.5?-.14:-.14+.2*(u-.5)*2)-.5*kl*Math.sin(Math.PI*clamp(u*1.4,0,1));t.bob=(p.kickUp||0)*Math.sin(Math.PI*clamp(u*1.05,0,1))-.05*Math.sin(u*Math.PI)+(u>.55?.05*Math.sin((u-.55)/.45*Math.PI):0);}
   if(p.jumpT>0){const u=1-p.jumpT/JUMP_T;t.hL=.9*Math.sin(Math.PI*u)+.1;t.kL=-1.2*Math.sin(Math.PI*u)-.2;t.hR=-.25;t.kR=-.5;t.bob=0;}   // Handball-Sprungwurf: Schwungbein hoch
   if(p.celebT>0){p.celebT-=dt;t.sLz=t.sRz=2.9;t.sLx=.35;t.sRx=-.35;t.eL=t.eR=.2;t.bob=Math.abs(Math.sin(p.celebT*7))*.32;t.kL=t.kR=-.3;}
   if(p.stealWind>0){t.lean=-.04;t.bob=-.16;t.sRz=-.55;t.sRx=-.35;t.eR=1.1;t.sLz=.55;t.sLx=.35;t.eL=.5;t.hL=.45;t.kL=-.8;t.kR=-.6;t.tw=.45;}   // v25: Ausholen deutlicher - Arm weit zurück, tief, Oberkörper gedreht
@@ -3720,7 +3736,7 @@ function poseAthlete(p,dt){
     t.lean=lerp(t.lean,-1.4,dn);t.bob=lerp(t.bob,.12,dn);t.hL=lerp(t.hL,1.25,dn);t.hR=lerp(t.hR,1.4,dn);t.kL=lerp(t.kL,-.35,dn);t.kR=lerp(t.kR,-.15,dn);
     t.sLz=lerp(t.sLz,.5,dn);t.sRz=lerp(t.sRz,.3,dn);t.sLx=lerp(t.sLx,.9,dn);t.sRx=lerp(t.sRx,-.9,dn);t.eL=t.eR=lerp(t.eL,.5,dn);}
   if(p.rabT>0)svRabona(p,t,dt);if(p.celebT>0&&p.svCel)svCeleb(p,t);else if(!(p.celebT>0))p.svCel=false;if(p.svPose)svPose(p,t);   // v42: Maresca
-  applyPose(p,t,dt,p.svPose?30:p.downT>0?16:p.kickT>0||p.throwT>0||p.tackleT>0||p.windT>0||(has&&ball.hold==='pickup')?28:13);
+  applyPose(p,t,dt,ball.kVol===p&&ball.kHold>0?70:p.svPose?30:p.downT>0?16:p.kickT>0||p.throwT>0||p.tackleT>0||p.windT>0||(has&&ball.hold==='pickup')?28:13);
   p.g.position.set(p.pos.x,p.jumpH||0,p.pos.z);
   // in Kurven leicht reinlegen, Oberkörper verdreht sich gegen die Beine
   const yaw=Math.atan2(-p.face.z,p.face.x);let dy=yaw-(p.lastYaw??yaw);dy=Math.atan2(Math.sin(dy),Math.cos(dy));p.lastYaw=yaw;
@@ -3886,17 +3902,17 @@ function korbCam(dt){
   camera.position.set(c[0]*fl,c[1],c[2]*fl);camLook.set(l[0]*fl,l[1],l[2]*fl);camera.lookAt(camLook);
   return true;}
 function project(x,y,z){const v=new V3(worldFlip()?-x:x,y,worldFlip()?-z:z).project(camera);return{x:(v.x+1)/2*innerWidth,y:(1-v.y)/2*innerHeight};}
-let lastPadTxt='',lastClk='';
+let lastPadTxt='',lastClk='',lastPadN=-1;
+function padIconsUpd(){let n=0;try{n=[...(navigator.getGamepads?navigator.getGamepads():[])].filter(g=>g&&g.connected).length;}catch(e){}if(n===lastPadN)return;lastPadN=n;document.querySelectorAll('#padIcons i').forEach((e,i)=>e.classList.toggle('on',i<n));}   // v52
+setInterval(padIconsUpd,500);addEventListener('gamepadconnected',padIconsUpd);addEventListener('gamepaddisconnected',padIconsUpd);   // v52: auch im Hauptmenü aktuell halten
 function updateOverlay(dt){
   if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toastEl.style.opacity=0;}
   if(isMatch()){const ct=matchClockTxt();if(ct!==lastClk){lastClk=ct;attacksEl.textContent=ct;}}
   updateScoreboard();svHud();
   updatePassDots(dt);
-  const padTxt=(padName?'🎮 '+(/dualsense|054c/i.test(padName)?'DualSense':'Controller')+' verbunden':'Kein Controller erkannt – drück eine Taste am Controller')+
-    (actx&&actx.state==='running'?'':'<br>🔇 Für Sound einmal ins Spielfenster klicken')+
-    '<br>Steuerung: '+(settings.ctrl==='switch'?'Ballführenden steuern':'KI-Mitspieler')+' · Hilfe: Touchpad / H';
-  const padShow=isMatch()?(actx&&actx.state==='running'?'':'🔇 Für Sound einmal ins Spielfenster klicken'):padTxt;   // v14: im Spiel keine Controller-Einblendung (nur im Menü)
+  const padShow=actx&&actx.state==='running'?'':'🔇 Für Sound einmal ins Spielfenster klicken';   // v52: keine Controller-/Steuerungs-Texte mehr
   if(padShow!==lastPadTxt){lastPadTxt=padShow;padEl.innerHTML=padShow;padEl.style.display=padShow?'':'none';}
+  padIconsUpd();
   const H=humanFig(),ch=H.charge;
   const sc=project(H.pos.x,2.2,H.pos.z);
   {const st=$('stamina'),sv=H.stam??1;if((sv<.995||H.refill)&&game.state==='play'){st.style.display='block';st.style.left=(sc.x-35)+'px';st.style.top=(sc.y-8)+'px';
@@ -3988,6 +4004,7 @@ function update(dt){if(!menuOpen&&!SV.on&&(saveT+=dt)>2){saveT=0;saveMatchNow();
   checkEnd(dt);useCtx(game.att);htPlace();
   for(const p of P)poseAthlete(p,dt);
   for(const X of DEFS)if(X.g.visible)poseAthlete(X,dt);
+  kickFollow();   // v52
   syncHandBall();
   flashUpdate(dt);vulnUpdate(dt);bandeUpdate(dt);
   poseKeeper(dt);poseKeeper2(dt);
@@ -4655,9 +4672,9 @@ function tourSub(){const t=tourGet();if(!t)return '8 Teams · Auslosung · Viert
   if(t.champ)return `abgeschlossen · Sieger ${(LEAGUE[t.champ]||{}).name||t.champ}`;if(t.out)return `${L.name} ausgeschieden`;
   const m=tourNext(t);return m?`${L.name} · ${TOUR_RND[m.ri]} gegen ${(LEAGUE[m.g.a===t.me?m.g.b:m.g.a]||{}).name}`:'läuft';}
 function tourNext(t){for(let ri=0;ri<t.r.length;ri++)for(const g of t.r[ri])if(!g.w&&(g.a===t.me||g.b===t.me))return {ri,g};return null;}
-function tourOpen(){menuPage=tourGet()?3:2;tourRow=0;tourTeam=null;if(menuPage===2)tourSel=Math.max(0,LEAGUE_IDS.indexOf(settings.team));renderMenu();}
+function tourOpen(){crRow=0;crDiff=+settings.diff||3;menuPage=tourGet()?3:2;tourRow=0;tourTeam=null;if(menuPage===2)tourSel=Math.max(0,LEAGUE_IDS.indexOf(settings.team));renderMenu();}
 function tourNew(me){const ids=[...LEAGUE_IDS].slice(0,8);for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
-  const r0=[];for(let i=0;i<8;i+=2)r0.push({a:ids[i],b:ids[i+1]});const t={me,seed:ids,r:[r0,[],[]],out:false,champ:null};tourPut(t);
+  const r0=[];for(let i=0;i<8;i+=2)r0.push({a:ids[i],b:ids[i+1]});const t={me,seed:ids,r:[r0,[],[]],out:false,champ:null,diff:crDiff};tourPut(t);
   tourDraw=0;menuPage=3;tourRow=0;renderMenu();const step=()=>{if(menuPage!==3||tourDraw>=8){tourDraw=99;if(menuPage===3)renderMenu();return;}tourDraw++;sfx('tick');renderMenu();setTimeout(step,tourDraw>=8?500:330);};setTimeout(step,500);}
 // KI-Spiel auswürfeln (v37b: High-Scoring wie im echten Spiel): Spieltempo 12-16 Angriffe je Team, Trefferchance 30-68 % nach Teamstärke,
 //  Treffer = 1 (45 %), 2 (35 %) oder 3 Punkte (20 %). Ein Team ohne Punkte wird fast immer neu gewürfelt (zu null extrem selten). Gleichstand -> n. F.
@@ -4685,13 +4702,18 @@ const tourBadge=(id,s=26)=>BADGE_OK[id]?`<img src="${badgeURL(id)}" alt="" style
 function tourCup(w){return `<svg viewBox="0 0 120 140" width="${w}" height="${w*1.17}"><defs><linearGradient id="cupG" x1="0" x2="1"><stop offset="0" stop-color="#8a6a12"/><stop offset=".45" stop-color="#ffe27a"/><stop offset="1" stop-color="#b08a1e"/></linearGradient></defs>
   <path d="M30 14 H90 V40 Q90 78 60 86 Q30 78 30 40 Z" fill="url(#cupG)" stroke="#5a440a" stroke-width="2"/><path d="M30 22 Q10 22 12 42 Q14 60 34 62" fill="none" stroke="url(#cupG)" stroke-width="7"/><path d="M90 22 Q110 22 108 42 Q106 60 86 62" fill="none" stroke="url(#cupG)" stroke-width="7"/>
   <rect x="54" y="86" width="12" height="20" fill="url(#cupG)"/><rect x="36" y="106" width="48" height="10" rx="2" fill="url(#cupG)"/><rect x="30" y="116" width="60" height="16" rx="3" fill="#3a2a10" stroke="#8a6a12"/><text x="60" y="128" text-anchor="middle" font-size="9" font-weight="900" fill="#ffd34a" font-family="Segoe UI,sans-serif">HAFOBA CUP</text></svg>`;}
+let crRow=0,crDiff=3;   // v52: Erstellseite Saison/Turnier: 0 = Team, 1 = Schwierigkeit
+function crStars(n){return `<span style="color:#ffd34a;letter-spacing:2px;display:inline-block;width:96px;text-align:left">${'★'.repeat(n)}<span style="opacity:.25">${'★'.repeat(5-n)}</span></span><span style="display:inline-block;width:92px;text-align:left">${DIFF_NAME[n-1]}</span>`;}
+function crRows(id){return `<div class="row${crRow===0?' sel':''}" data-k="team" style="max-width:420px;margin:0 auto"><span>Dein Team</span><span class="v">◀ ${LEAGUE[id].name} ▶</span></div><div class="row${crRow===1?' sel':''}" data-k="diff" style="max-width:420px;margin:2px auto 0"><span>Schwierigkeit</span><span class="v">◀ ${crStars(crDiff)} ▶</span></div>`;}
+function crClick(el,ev,sel){const k=el.dataset.k,d=ev.offsetX<el.clientWidth/2?-1:1;if(k==='team'){crRow=0;sel(d);}else if(k==='diff'){crRow=1;crDiff=clamp(crDiff+d,1,5);}renderMenu();}
+function crKeys(sel){if(pressed('up')||pressed('down')){crRow=1-crRow;renderMenu();}const d=pressed('right')?1:pressed('left')?-1:0;if(d){if(crRow===0)sel(d);else crDiff=clamp(crDiff+d,1,5);renderMenu();}}
 function renderTour(){const box=$('menuBox');
   if(menuPage===2){const id=LEAGUE_IDS[tourSel];
     box.innerHTML=`<div class="brand">HAFOBA</div><h1>CUP</h1><div class="sub">8 Teams · K.-o.-System · wähle dein Team, dann wird ausgelost</div><div class="vs" style="max-width:340px;margin:14px auto 6px">${teamCard(id,'DEIN TEAM')}</div>`+
-      `<div class="row sel" data-k="team" style="max-width:420px;margin:0 auto"><span>Dein Team</span><span class="v">◀ ${LEAGUE[id].name} ▶</span></div>`+
-      `<div class="row go${tourRow===0?' sel':''}" data-k="draw" style="max-width:420px;margin:8px auto 0">AUSLOSEN ▶</div>`+
-      `<div class="row" data-k="back" style="max-width:420px;margin:4px auto 0;justify-content:center">◀ Zurück</div><div class="hint">←→ Team · X auslosen · ○ zurück</div>`;
-    box.querySelectorAll('.row').forEach(el=>el.onclick=ev=>{const k=el.dataset.k;if(k==='team'){tourSel=(tourSel+(ev.offsetX<el.clientWidth/2?-1:1)+LEAGUE_IDS.length)%LEAGUE_IDS.length;renderMenu();}else if(k==='draw')tourNew(LEAGUE_IDS[tourSel]);else menuBack();});return;}
+      crRows(id)+
+      `<div class="row go" data-k="draw" style="max-width:420px;margin:8px auto 0">AUSLOSEN ▶</div>`+
+      `<div class="row" data-k="back" style="max-width:420px;margin:4px auto 0;justify-content:center">◀ Zurück</div><div class="hint">↑↓ wählen · ←→ ändern · X auslosen · ○ zurück</div>`;
+    box.querySelectorAll('.row').forEach(el=>el.onclick=ev=>{const k=el.dataset.k;if(k==='team'||k==='diff')crClick(el,ev,d=>{tourSel=(tourSel+d+LEAGUE_IDS.length)%LEAGUE_IDS.length;});else if(k==='draw')tourNew(LEAGUE_IDS[tourSel]);else menuBack();});return;}
   const t=tourGet();if(!t){menuPage=2;renderTour();return;}const rows=tourRows();if(tourRow>=rows.length)tourRow=0;
   const seedIdx=id=>t.seed.indexOf(id),shown=id=>tourDraw>=8||seedIdx(id)<tourDraw;
   const team=(g,id,sc)=>{const win=g.w===id,lose=g.w&&!win,me=id===t.me;if(!id)return `<div class="tt tbd"><span>–</span></div>`;
@@ -4710,11 +4732,11 @@ function renderTour(){const box=$('menuBox');
   box.querySelectorAll('.start .row').forEach(el=>el.onclick=()=>{tourRow=+el.dataset.i;tourAct();});
   if(t.champ===t.me&&!tourOpen.party){tourOpen.party=1;sfx('fansHeim');}}
 function tourAct(){if(tourDraw<8)return;const r=tourRows()[tourRow];if(!r)return;
-  if(r.k==='play')tourPlay();else if(r.k==='back')menuBack();else if(r.k==='new'){tourPut(null);tourOpen.party=0;menuPage=2;tourSel=Math.max(0,LEAGUE_IDS.indexOf(settings.team));renderMenu();}
+  if(r.k==='play')tourPlay();else if(r.k==='back')menuBack();else if(r.k==='new'){tourPut(null);tourOpen.party=0;crRow=0;crDiff=+settings.diff||3;menuPage=2;tourSel=Math.max(0,LEAGUE_IDS.indexOf(settings.team));renderMenu();}
   else if(r.k==='abort'){if(tourAbortT>performance.now()){tourPut(null);tourAbortT=0;menuBack();}else{tourAbortT=performance.now()+2500;renderMenu();setTimeout(()=>{if(menuPage===3)renderMenu();},2600);}}}
 function handleTour(){if(pressed('opt')){toggleSettings();return;}
   if(pressed('circle')){prev.circle=true;menuBack();return;}
-  if(menuPage===2){const d=pressed('right')?1:pressed('left')?-1:0;if(d){tourSel=(tourSel+d+LEAGUE_IDS.length)%LEAGUE_IDS.length;renderMenu();}
+  if(menuPage===2){crKeys(d=>{tourSel=(tourSel+d+LEAGUE_IDS.length)%LEAGUE_IDS.length;});
     if(pressed('cross')||pressed('enter')||pressed('square')){prev.cross=prev.square=prev.enter=true;tourNew(LEAGUE_IDS[tourSel]);}return;}
   const n=tourRows().length;if(pressed('up')){tourRow=(tourRow+n-1)%n;renderMenu();}if(pressed('down')){tourRow=(tourRow+1)%n;renderMenu();}
   if(pressed('cross')||pressed('enter')||pressed('square')){prev.cross=prev.square=prev.enter=true;tourAct();}}
@@ -4739,7 +4761,7 @@ function seasonPut(x){const p=progGet();p.season=x;progSet(p);}
 function seasonNew(me){const ids=[...LEAGUE_IDS].slice(0,8);for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
   const n=ids.length,arr=ids.slice(),days=[];   // Rundenturnier (Kreismethode): Hinrunde 7 Spieltage, Rückrunde mit getauschtem Heimrecht
   for(let r=0;r<n-1;r++){const d=[];for(let i=0;i<n/2;i++){let a=arr[i],b=arr[n-1-i];if((i===0&&r%2===1)||(i>0&&(i+r)%2===1))[a,b]=[b,a];d.push({a,b});}days.push(d);arr.splice(1,0,arr.pop());}
-  seasonBal(days);const back=days.map(d=>d.map(g=>({a:g.b,b:g.a})));const x={me,days:[...days,...back],cur:0,done:false};seasonPut(x);seasonView=0;return x;}
+  seasonBal(days);const back=days.map(d=>d.map(g=>({a:g.b,b:g.a})));const x={me,days:[...days,...back],cur:0,done:false,diff:crDiff};seasonPut(x);seasonView=0;return x;}
 function seasonBal(days){const run=()=>{let c=0;const ids=new Set(days[0].flatMap(g=>[g.a,g.b]));for(const id of ids){let r=0,l=null;for(const D of [...days,...days.map(d=>d.map(g=>({a:g.b,b:g.a})))]){const g=D.find(q=>q.a===id||q.b===id),h=g.a===id;r=h===l?r+1:1;l=h;if(r>2)c+=r*r;}}return c;};   // v44: Heimrecht so tauschen, dass niemand mehr als 2 Heim-/Auswärtsspiele in Folge hat
   let c=run();for(let it=0;it<3000&&c>0;it++){const g=days[Math.floor(Math.random()*days.length)][Math.floor(Math.random()*4)];[g.a,g.b]=[g.b,g.a];const c2=run();if(c2<=c)c=c2;else [g.a,g.b]=[g.b,g.a];}}
 function seasonMine(x,d){return x.days[d].find(g=>g.a===x.me||g.b===x.me);}
@@ -4751,7 +4773,7 @@ function seasonTable(x){const T={};for(const id of LEAGUE_IDS.slice(0,8))T[id]={
 function seasonSub(){const x=seasonGet();if(!x)return '8 Teams · Hin- und Rückspiel · 14 Spieltage';const L=LEAGUE[x.me]||{},T=seasonTable(x),pl=T.findIndex(r=>r.id===x.me)+1;
   if(x.done)return `abgeschlossen · ${LEAGUE[T[0].id].name} ist Meister · ${L.name} Platz ${pl}`;
   const g=seasonMine(x,x.cur),op=g.a===x.me?g.b:g.a;return `${L.name} · Platz ${pl} · ${x.cur+1}. Spieltag gegen ${(LEAGUE[op]||{}).name}`;}
-function seasonOpen(){menuPage=seasonGet()?6:5;seasonRow=0;if(menuPage===5)seasonSel=Math.max(0,LEAGUE_IDS.indexOf(settings.team));else seasonView=Math.min(seasonGet().cur,13);renderMenu();}
+function seasonOpen(){crRow=0;crDiff=+settings.diff||3;menuPage=seasonGet()?6:5;seasonRow=0;if(menuPage===5)seasonSel=Math.max(0,LEAGUE_IDS.indexOf(settings.team));else seasonView=Math.min(seasonGet().cur,13);renderMenu();}
 let kitSeason=false;
 function seasonPlay(){const x=seasonGet();if(!x||x.done)return;const g=seasonMine(x,x.cur),op=g.a===x.me?g.b:g.a;
   Object.assign(settings,{mode:'spiel',team:x.me,opp:op,home:g.a===x.me,neutral:false});settings.kitSel=null;saveSettings();applyTeams();kitSeason=true;kitPageOpen();}
@@ -4765,16 +4787,16 @@ function seasonRecord(w){const x=seasonGet();if(!x||x.done)return;const d=x.days
 function seasonRows(){const x=seasonGet();if(!x)return [];if(x.done)return [{k:'new',t:'Neue Saison'},{k:'back',t:'◀ Hauptmenü'}];
   return [{k:'play',t:'SPIELEN ▶'},{k:'back',t:'◀ Hauptmenü'},{k:'abort',t:seasonAbortT>performance.now()?'Wirklich beenden? Nochmal drücken':'Saison beenden'}];}
 function seasonAct(){const r=seasonRows()[seasonRow];if(!r)return;
-  if(r.k==='play')seasonPlay();else if(r.k==='back')menuBack();else if(r.k==='new'){seasonPut(null);menuPage=5;seasonSel=Math.max(0,LEAGUE_IDS.indexOf(settings.team));renderMenu();}
+  if(r.k==='play')seasonPlay();else if(r.k==='back')menuBack();else if(r.k==='new'){seasonPut(null);crRow=0;crDiff=+settings.diff||3;menuPage=5;seasonSel=Math.max(0,LEAGUE_IDS.indexOf(settings.team));renderMenu();}
   else if(r.k==='abort'){if(seasonAbortT>performance.now()){seasonPut(null);seasonAbortT=0;menuBack();}else{seasonAbortT=performance.now()+2500;renderMenu();setTimeout(()=>{if(menuPage===6)renderMenu();},2600);}}}
 function renderSeason(){const box=$('menuBox');
   if(menuPage===5){const id=LEAGUE_IDS[seasonSel];
     box.innerHTML=`<div class="brand">HAFOBA</div><h1>SAISON</h1><div class="sub">8 Teams · jeder gegen jeden · Hin- und Rückspiel · 14 Spieltage</div><div class="vs" style="max-width:340px;margin:14px auto 6px">${teamCard(id,'DEIN TEAM')}</div>`+
-      `<div class="row sel" data-k="team" style="max-width:420px;margin:0 auto"><span>Dein Team</span><span class="v">◀ ${LEAGUE[id].name} ▶</span></div>`+
+      crRows(id)+
       `<div class="row go" data-k="go" style="max-width:420px;margin:8px auto 0">SAISON STARTEN ▶</div>`+
       `<div class="row" data-k="back" style="max-width:420px;margin:4px auto 0;justify-content:center">◀ Zurück</div>`+
-      `<div class="spts">Sieg <b>3</b> · Sieg n. F. <b>2</b> · Niederlage n. F. <b>1</b> · Niederlage <b>0</b></div><div class="hint">←→ Team · X starten · ○ zurück</div>`;
-    box.querySelectorAll('.row').forEach(el=>el.onclick=ev=>{const k=el.dataset.k;if(k==='team'){seasonSel=(seasonSel+(ev.offsetX<el.clientWidth/2?-1:1)+LEAGUE_IDS.length)%LEAGUE_IDS.length;renderMenu();}else if(k==='go'){seasonNew(LEAGUE_IDS[seasonSel]);menuPage=6;seasonRow=0;renderMenu();}else menuBack();});return;}
+      `<div class="spts">Sieg <b>3</b> · Sieg n. F. <b>2</b> · Niederlage n. F. <b>1</b> · Niederlage <b>0</b></div><div class="hint">↑↓ wählen · ←→ ändern · X starten · ○ zurück</div>`;
+    box.querySelectorAll('.row').forEach(el=>el.onclick=ev=>{const k=el.dataset.k;if(k==='team'||k==='diff')crClick(el,ev,d=>{seasonSel=(seasonSel+d+LEAGUE_IDS.length)%LEAGUE_IDS.length;});else if(k==='go'){seasonNew(LEAGUE_IDS[seasonSel]);menuPage=6;seasonRow=0;renderMenu();}else menuBack();});return;}
   const x=seasonGet();if(!x){menuPage=5;renderSeason();return;}const rows=seasonRows();if(seasonRow>=rows.length)seasonRow=0;
   const T=seasonTable(x),me=x.me,L=LEAGUE[me],pl=T.findIndex(r=>r.id===me)+1;
   const tab=`<table class="stab"><tr><th>#</th><th></th><th class="l">Team</th><th>Sp</th><th title="Siege">S</th><th title="Siege n. F.">S n.F.</th><th title="Niederlagen n. F.">N n.F.</th><th title="Niederlagen">N</th><th>Punkte</th><th>Diff</th><th>Pkt</th></tr>`+
@@ -4792,7 +4814,7 @@ function renderSeason(){const box=$('menuBox');
   if(x.done&&T[0].id===me&&!seasonOpen.party){seasonOpen.party=1;sfx('fansHeim');}}
 function handleSeason(){if(pressed('opt')){toggleSettings();return;}
   if(pressed('circle')){prev.circle=true;menuBack();return;}
-  if(menuPage===5){const d=pressed('right')?1:pressed('left')?-1:0;if(d){seasonSel=(seasonSel+d+LEAGUE_IDS.length)%LEAGUE_IDS.length;renderMenu();}
+  if(menuPage===5){crKeys(d=>{seasonSel=(seasonSel+d+LEAGUE_IDS.length)%LEAGUE_IDS.length;});
     if(pressed('cross')||pressed('enter')||pressed('square')){prev.cross=prev.square=prev.enter=true;seasonNew(LEAGUE_IDS[seasonSel]);menuPage=6;seasonRow=0;renderMenu();}return;}
   const x=seasonGet();if(!x)return;const d=pressed('right')?1:pressed('left')?-1:0;if(d){seasonView=clamp(seasonView+d,0,x.days.length-1);renderMenu();}
   const n=seasonRows().length;if(pressed('up')){seasonRow=(seasonRow+n-1)%n;renderMenu();}if(pressed('down')){seasonRow=(seasonRow+1)%n;renderMenu();}
@@ -4847,7 +4869,7 @@ function showUpdate(dt){const t=showTeam();const want=t?1:0;if(t)SHOW.team=t;
 // v36: Stimmung - leises Grundrauschen der Fans (Dauerschleife), schwillt an, wenn das Heimteam Richtung Tor drückt; der Gast bekommt nur ein dünnes
 //  Anschwellen. Später durch echte Aufnahmen ersetzbar (sounds.json: "crowdLoop"). Lautstärke folgt sanft (ca. 1 s).
 const AMB={lvl:0,dbg:0,L:null,C:null,chK:0,drumT:14,drum:null,rufT:9,dn:0};   // v51: echte Fan-Aufnahmen statt Platzhalter (alte Rausch-Stimmung ist aus)
-const AMB_G=.42,AMB_CH=.36,AMB_DR=.3,AMB_RUF=.55;window.__amb=AMB;window.__stealPC=(a,b)=>stealPC(a,b);window.__zsp=()=>zeitspielAtt();window.__toast=t=>toast(t);   // v51: Pegel Grundgeräusch / Gesänge / Trommeln (nie volle Lautstärke) / Rufe
+const AMB_G=.42,AMB_CH=.36,AMB_DR=.11,AMB_RUF=.55;window.__amb=AMB;window.__footW=(p)=>footW(p);window.__diffLvl=()=>diffLvl();window.__cam=()=>({camera,draw:()=>renderer.render(scene,camera)});window.__stealPC=(a,b)=>stealPC(a,b);window.__zsp=()=>zeitspielAtt();window.__toast=t=>toast(t);   // v51: Pegel Grundgeräusch / Gesänge / Trommeln (nie volle Lautstärke) / Rufe
 function ambTarget(){if(menuOpen||!isMatch()||!game.matchOn&&!location.search.includes('test'))return 0;
   if(game.state!=='play'&&!(game.cheerT>0))return .6;
   const home=game.att===homeTeam(),x=clamp((ball.pos.x+2)/(GOAL_X-2),0,1);   // 0 = Mittellinie, 1 = am Tor (Angriff immer Richtung +x)
