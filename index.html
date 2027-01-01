@@ -18,6 +18,7 @@
   #hud td.n{text-align:right;font-variant-numeric:tabular-nums}
   .muted{opacity:.65;font-size:12px}
   #help{right:12px;bottom:12px;font-size:12.5px;line-height:1.55}
+  body.nocur,body.nocur *{cursor:none!important}   /* v50: Maus ausgeblendet, solange sie nicht bewegt wird */
   .sq{display:inline-block;width:.76em;height:.76em;border:.11em solid currentColor;border-radius:.1em;box-sizing:border-box;vertical-align:-.06em;overflow:hidden;text-indent:-9em;line-height:0;margin:0 .04em}   /* v49: Viereck so groß wie X */
   #help b{display:inline-block;min-width:96px;color:#9fd3ff}
   #pad{left:12px;bottom:12px;font-size:13px;line-height:1.5}
@@ -508,8 +509,8 @@ function musicNext(){   // gemischte Reihenfolge, nie zweimal dasselbe Stück (a
   mLast=mQueue.splice(i,1)[0];return 'music/'+encodeURIComponent(mLast)+'.mp3';}
 function musicCurve(up){const n=64,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1);c[i]=up?Math.sin(x*Math.PI/2):Math.cos(x*Math.PI/2);}return c;}
 function musicLoad(d){d.el.src=musicNext();d.el.preload='auto';d.el.load();d.ready=false;}   // nächstes Stück schon vorladen
-function musicFadeIn(d,T){const t=actx.currentTime;d.g.gain.cancelScheduledValues(t);d.g.gain.setValueAtTime(0,t);d.g.gain.setValueCurveAtTime(musicCurve(true),t,T);}
-function musicFadeOut(d,T){const t=actx.currentTime,v=Math.max(d.g.gain.value,.001);d.g.gain.cancelScheduledValues(t);d.g.gain.setValueAtTime(v,t);d.g.gain.setValueCurveAtTime(musicCurve(false).map(x=>x*v),t,T);
+function musicFadeIn(d,T){const t=actx.currentTime;d.g.gain.cancelScheduledValues(0);d.g.gain.setValueAtTime(0,t);d.g.gain.setValueCurveAtTime(musicCurve(true),t,T);}
+function musicFadeOut(d,T){const t=actx.currentTime,v=Math.max(d.g.gain.value,.001);d.g.gain.cancelScheduledValues(0);d.g.gain.setValueAtTime(v,t);d.g.gain.setValueCurveAtTime(musicCurve(false).map(x=>x*v),t,T);
   const el=d.el;setTimeout(()=>{try{el.pause();}catch(e){}},T*1000+150);}
 function musicTick(){const a=mDeck[mCur];if(!a||mFading||mPaused)return;const el=a.el,dur=el.duration;
   if(el.ended||(isFinite(dur)&&dur>0&&el.currentTime>=dur-MUSIC_TAIL-MUSIC_FADE-2.5)){   // nächstes Stück starten; Überblendung erst, wenn es wirklich läuft
@@ -525,10 +526,12 @@ function musicPauseSet(on){if(on===mPaused)return;mPaused=on;mPauseN++;if(!music
   if(on){musicBus.gain.setTargetAtTime(0,t,.05);setTimeout(()=>{if(!mPaused)return;for(const d of mDeck)if(!d.el.paused){d.pausedBy=true;try{d.el.pause();}catch(e){}}},180);}
   else{for(const d of mDeck)if(d.pausedBy){d.pausedBy=false;const pr=d.el.play();if(pr&&pr.catch)pr.catch(()=>{});}musicVol();}}
 function musicSwitch(){   // v23: andere Playlist (Menü <-> Spiel, anderes Heimteam): sofort zum neuen Stück überblenden
-  if(!musicBus||!mDeck.length)return;const L=musicList();if(L.join('|')===mListKey)return;
+  if(!musicBus||!mDeck.length||mPaused)return;const L=musicList();if(L.join('|')===mListKey&&musicHas(L))return;
+  if(mFading)return;   // v50: während einer Überblendung nicht umschalten - nächster Versuch in 0,5 s (vorher konnte das Menü-Stück hängen bleiben)
   const a=mDeck[mCur],b=mDeck[1-mCur];mFading=true;b.el.src=musicNext();b.el.load();b.el.currentTime=0;
-  const go=()=>{musicFadeOut(a,2.5);musicFadeIn(b,2.5);mCur=1-mCur;setTimeout(()=>{mFading=false;musicLoad(a);},2900);};
-  const pr=b.el.play();if(pr&&pr.then)pr.then(go,()=>{mFading=false;});else go();}
+  const go=()=>{try{musicFadeOut(a,2.5);musicFadeIn(b,2.5);}catch(e){a.g.gain.value=0;b.g.gain.value=1;try{a.el.pause();}catch(e2){}}mCur=1-mCur;setTimeout(()=>{mFading=false;musicLoad(a);},2900);};   // v50: Überblendung darf nie hängen bleiben (vorher: Fehler, wenn noch eine Einblendung lief -> Menümusik blieb im Spiel)
+  const pr=b.el.play();if(pr&&pr.then)pr.then(go,()=>{mFading=false;mListKey='';});else go();}   // v50: Start gescheitert -> erneut versuchen
+function musicHas(L){const a=mDeck[mCur];if(!a||!a.el.src)return true;return L.includes(decodeURIComponent(a.el.src.split('/').pop()).replace(/\.mp3$/,''));}   // v50: läuft wirklich ein Stück aus der gewünschten Liste?
 function musicStart(){
   if(musicBus||!actx||location.search.includes('test'))return;   // Testmodus: keine Musik
   try{musicBus=actx.createGain();musicBus.gain.value=0;musicBus.connect(actx.destination);musicVol();
@@ -1270,6 +1273,8 @@ function updatePassDots(dt){   // v9: 2-Pass-Regel - zwei grüne Punkte, je gesp
 function sqWrap(root){const w=document.createTreeWalker(root||document.body,NodeFilter.SHOW_TEXT),L=[];let n;while((n=w.nextNode()))if(n.nodeValue.includes('□')&&!(n.parentNode&&n.parentNode.classList&&n.parentNode.classList.contains('sq'))&&n.parentNode.nodeName!=='SCRIPT'&&n.parentNode.nodeName!=='STYLE')L.push(n);   // v49: □ als gezeichnetes Quadrat (Schriftzeichen war kleiner als X)
   for(const t of L){const f=document.createDocumentFragment();t.nodeValue.split('□').forEach((p,i)=>{if(i){const s=document.createElement('span');s.className='sq';s.textContent='□';f.appendChild(s);}if(p)f.appendChild(document.createTextNode(p));});t.parentNode.replaceChild(f,t);}}
 new MutationObserver(ms=>{for(const m of ms){const x=m.type==='characterData'?m.target.parentNode:m.target;if(x&&(x.textContent||'').includes('□')&&!(x.classList&&x.classList.contains('sq')))sqWrap(x);}}).observe(document.body,{childList:true,subtree:true,characterData:true});sqWrap(document.body);
+let curT=null;function curShow(){document.body.classList.remove('nocur');clearTimeout(curT);curT=setTimeout(()=>document.body.classList.add('nocur'),2500);}   // v50: Maus nach 2,5 s ohne Bewegung ausblenden
+addEventListener('mousemove',curShow);addEventListener('mousedown',curShow);addEventListener('wheel',curShow);addEventListener('keydown',()=>document.body.classList.add('nocur'));curT=setTimeout(()=>document.body.classList.add('nocur'),2500);
 function toast(t,c='#fff',dur=1.3){toastEl.textContent=t;toastEl.style.color=c;toastEl.style.opacity=1;toastTimer=dur;}
 function resetStats(){for(const k in stats){stats[k].v=0;stats[k].t=0;}points=0;attackNo=1;updateStatsHUD();}
 
@@ -1316,7 +1321,7 @@ function readInput(pi=0,kb=true){   // v44: pi = wievieltes verbundenes Pad, kb 
   inp.up=b(12)||k('ArrowUp');inp.down=b(13)||k('ArrowDown');inp.left=b(14)||k('ArrowLeft');inp.right=b(15)||k('ArrowRight');
   inp.enter=k('Enter');
   if(!pi)padName=gp?gp.id:'';
-  if(gp&&gp.buttons.some(x=>x.pressed))ensureAudio();
+  if(gp&&gp.buttons.some(x=>x.pressed)){ensureAudio();document.body.classList.add("nocur");}   // v50: Controller benutzt -> Maus weg
 }
 const pressed=n=>inp[n]&&!prev[n];
 // v44: 2 Spieler - zwei Eingabe-Kontexte; useCtx(t) schaltet inp/prev auf das Pad des Teams t
@@ -4240,7 +4245,7 @@ function nbHud(){   // v45: Spielernamen wie bei PES 6 - unten links Heim, unten
       const kt=(isMatch()?humT(t):t==='R'&&!autoRed)?(S.arm?'BEREIT':'L3 + R3'):(S.arm?'BEREIT':'');const ke=sk.lastChild;if(ke.textContent!==kt)ke.textContent=kt;});});
   document.body.classList.toggle('nbL',lOn);
 }
-function svHud(){nbHud();}   // v49mk
+function svHud(){nbHud();}   // v50mk
 // ----- Tor-Einblendung erst nach kurzer Verzögerung (nach Latte/Pfosten länger)
 let goalQ=[];
 function goalLater(d,fn){goalQ.push({t:d,fn});}
@@ -4279,7 +4284,7 @@ function rpGo(){
   for(const f of rpFigs())if(f.ring)f.ring.visible=false;
   if(camera.view&&camera.view.enabled)camera.clearViewOffset();
   if(!rpEl){const st=document.createElement('style');st.textContent='#rp{position:fixed;inset:0;z-index:30;display:none;cursor:pointer}#rp .lb{position:absolute;left:0;right:0;height:7vh;background:#000}#rp .lb.t{top:0}#rp .lb.b{bottom:0}#rp .bd{position:absolute;left:28px;top:calc(7vh + 16px);display:flex;align-items:center;gap:10px;padding:7px 16px 7px 12px;border-radius:8px;background:linear-gradient(90deg,rgba(124,255,178,.95),rgba(62,198,255,.95));color:#08121f;font:900 17px system-ui,sans-serif;letter-spacing:.18em;transform:skewX(-10deg);box-shadow:0 6px 18px rgba(0,0,0,.4)}#rp .bd span{transform:skewX(10deg)}#rp .bd .dot{width:10px;height:10px;border-radius:50%;background:#e8233a;animation:rpB 1s steps(2) infinite}#rp .sk{position:absolute;bottom:calc(7vh + 14px);left:50%;transform:translateX(-50%);color:#fff;font:700 13px system-ui,sans-serif;letter-spacing:.08em;opacity:.8;text-shadow:0 1px 3px #000}@keyframes rpB{50%{opacity:.2}}body.rp #sb,body.rp #hud,body.rp #skFx,body.rp #passdots,body.rp #stamina,body.rp #toast,body.rp #msg,body.rp #mreq,body.rp #cd,body.rp #svFx,body.rp #tip{display:none!important}';document.head.appendChild(st);
-    rpEl=document.createElement('div');rpEl.id='rp';rpEl.innerHTML='<div class="lb t"></div><div class="lb b"></div><div class="bd"><span class="dot"></span><span>WIEDERHOLUNG</span></div><div class="sk">X / □: überspringen</div>';
+    rpEl=document.createElement('div');rpEl.id='rp';rpEl.innerHTML='<div class="lb t"></div><div class="lb b"></div><div class="bd"><span class="dot"></span><span>WIEDERHOLUNG</span></div>';
     rpEl.onclick=()=>{if(RP.on)rpStop();};document.body.appendChild(rpEl);}
   rpEl.style.display='block';document.body.classList.add('rp');
   rpNetReset();rpApply(RP.i);rpCam(0,true);return true;
