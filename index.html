@@ -2251,7 +2251,7 @@ function stealStep(S,dt){   // true = Figur ist gerade mit Abluchsen beschäftig
   return false;}
 // v25: Zweikampf-Chance. Grundwert nach Ballhaltung/Moment, dazu Feldposition (in der eigenen Hälfte des Ballführers deutlich schwerer,
 // je näher an seinem Tor desto schwerer), direkt nach dem Anstoß noch schwerer, Teamstärke (str.duel), Strafe fürs Hämmern (spam).
-const TK_OWN0=.38,TK_OWN1=.72,TK_OPP0=.88,TK_OPP1=1.12,TK_KO=.45,TK_KO_T=4,TK_DUEL=.8,DUEL_MIN=.62,TK_SPAM=.4,TK_RING=.26;
+const TK_OWN0=.38,TK_OWN1=.72,TK_OPP0=.88,TK_OPP1=1.12,TK_KO=.45,TK_KO_T=4,TK_DUEL=.8,DUEL_MIN=.62,DIFF_HOLD=.2,DIFF_SPD=.035,TK_SPAM=.4,TK_RING=.26;
 // v26: Teamstärke spürbar - Tempo, Wurf-/Schussgenauigkeit, Torwart (str.all 0,2 … 1; Einzelwerte speed/direct/block/duel)
 function strOf(f,key){try{const t=isMatch()?teamOf(f):null,L=t&&TEAMS[t]&&TEAMS[t].L;return L?(L.str[key]??L.str.all??.6)+choirK(t):.6;}catch(e){return .6;}}   // v42: + Chor-Schub
 const CHOIR_BOOST=.3;function choirK(t){return t&&isMatch()&&choirTeam()===t?CHOIR_BOOST:0;}   // v42: Chor-Phase - Eclipse spielt bis Spielende wie ein Team mit +30 % Stärke
@@ -2261,8 +2261,8 @@ function diffLvl(){const d=+(compDiff()||settings.diff);return d>=1&&d<=5?Math.r
 function diffU(f){try{return isMatch()&&!p2on()&&f&&teamOf(f)==='B'?DIFF_U[diffLvl()-1]:0;}catch(e){return 0;}}   // wirkt nur auf das Gegner-Team (B)
 function strK(f,key){return 1+STR_DEF*(strOf(f,key)-.6);}   // v42: Teamstärke auch beim Abfangen/Blocken/Spitzeln (Eclipse +24 %, Vanillas -24 %)
 const GK_GS_MAX=.36,STR_SPD=[.84,.32],STR_SD=[1.42,.85],STR_GK=1,STR_DEF=1;   // v42: Teamstärke spürbarer (vorher .88/.24, 1.32/.55, GK .55)
-const spdK=f=>(STR_SPD[0]+STR_SPD[1]*strOf(f,'speed')+(isMatch()&&f&&f.pl&&f.pl.spd||0))*(1+.02*diffU(f))*skSpdK(f),sdK=(f,k='all')=>Math.max(.45,STR_SD[0]-STR_SD[1]*strOf(f,k))*(1-.2*diffU(f))*skSdK(f);   // v42: Sterne - Tempo, Streuung
-function duelOf(f,att=true){try{const t=isMatch()?teamOf(f):null,L=t&&TEAMS[t]&&TEAMS[t].L;return L?(L.str.duel??L.str.all??.6)+choirK(t)+(att?.25*diffU(f):0):.6;}catch(e){return .6;}}   // v54: Sterne machen die KI besser im Zugreifen, nicht unangreifbar
+const spdK=f=>(STR_SPD[0]+STR_SPD[1]*strOf(f,'speed')+(isMatch()&&f&&f.pl&&f.pl.spd||0))*(1+DIFF_SPD*diffU(f))*skSpdK(f),sdK=(f,k='all')=>Math.max(.45,STR_SD[0]-STR_SD[1]*strOf(f,k))*(1-.2*diffU(f))*skSdK(f);   // v42: Sterne - Tempo, Streuung
+function duelOf(f,att=true){try{const t=isMatch()?teamOf(f):null,L=t&&TEAMS[t]&&TEAMS[t].L;return L?(L.str.duel??L.str.all??.6)+choirK(t)+(att?.25:DIFF_HOLD)*diffU(f):.6;}catch(e){return .6;}}   // v54: Sterne machen die KI besser im Zugreifen, nicht unangreifbar   // v55: Ballführer bekommt wieder einen Teil des Sterne-Bonus
 function fieldK(o){const u=clamp(o.isDef?(GOAL_X-o.pos.x)/(GOAL_X-FX0):(o.pos.x-FX0)/(GOAL_X-FX0),0,1);return u<.5?lerp(TK_OWN0,TK_OWN1,u*2):lerp(TK_OPP0,TK_OPP1,(u-.5)*2);}
 function koK(){return isMatch()&&(game.ko||game.t-(game.koEnd??-99)<TK_KO_T)?TK_KO:1;}
 function duelK(S,o){return clamp(1+TK_DUEL*(duelOf(S)-duelOf(o,false)),DUEL_MIN,1.7);}   // v54: Ballführer nie fast unangreifbar
