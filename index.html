@@ -3903,8 +3903,10 @@ function korbCam(dt){
   return true;}
 function project(x,y,z){const v=new V3(worldFlip()?-x:x,y,worldFlip()?-z:z).project(camera);return{x:(v.x+1)/2*innerWidth,y:(1-v.y)/2*innerHeight};}
 let lastPadTxt='',lastClk='',lastPadN=-1;
-function padIconsUpd(){let n=0;try{n=[...(navigator.getGamepads?navigator.getGamepads():[])].filter(g=>g&&g.connected).length;}catch(e){}if(n===lastPadN)return;lastPadN=n;document.querySelectorAll('#padIcons i').forEach((e,i)=>e.classList.toggle('on',i<n));}   // v52
-setInterval(padIconsUpd,500);addEventListener('gamepadconnected',padIconsUpd);addEventListener('gamepaddisconnected',padIconsUpd);   // v52: auch im Hauptmenü aktuell halten
+const padGone=new Set();   // v52b: Controller, die der Browser als getrennt gemeldet hat
+function livePads(){let a=[];try{a=[...(navigator.getGamepads?navigator.getGamepads():[])];}catch(e){}return a.filter(g=>g&&g.connected&&!padGone.has(g.index));}
+function padIconsUpd(){const n=livePads().length;if(n===lastPadN)return;lastPadN=n;document.querySelectorAll('#padIcons i').forEach((e,i)=>e.classList.toggle('on',i<n));}   // v52b: getrennte Controller zählen nicht mehr
+setInterval(padIconsUpd,500);addEventListener('gamepadconnected',e=>{padGone.delete(e.gamepad.index);padIconsUpd();});addEventListener('gamepaddisconnected',e=>{padGone.add(e.gamepad.index);padIconsUpd();});   // v52: auch im Hauptmenü aktuell halten
 function updateOverlay(dt){
   if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toastEl.style.opacity=0;}
   if(isMatch()){const ct=matchClockTxt();if(ct!==lastClk){lastClk=ct;attacksEl.textContent=ct;}}
