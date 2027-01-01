@@ -1883,6 +1883,7 @@ function aiUpdate(p,dt,play){
   if(ball.owner!==p&&stealStep(p,dt))return;
   const has=ball.owner===p;
   if(has){aiHolder(p,dt,play);return;}
+  if(soOn()&&game.freiwurf){moveWith(p,new V3(),dt,8);faceTo(p,ball.pos.x,ball.pos.z,dt,6);return;}   // v53: Freiwurfschießen - Mitspieler des Werfers steht still und schaut zu
   let tgt,maxSp=5.4*settings.speed;
   if(defActive()&&ball.owner&&ball.owner.isDef){const B=ball.owner;tgt=B.pos.clone();maxSp=6*settings.speed;if(settings.duel==='alt'&&distH(p.pos,B.pos)<1.5&&p.tackleCD<=0&&Math.random()<.06)attTackle(p,B);
     if(ZK()&&distH(p.pos,B.pos)<1.3&&!(p.stealCD>0)&&Math.random()<.04)stealStart(p,B);}
@@ -2259,7 +2260,7 @@ function diffLvl(){const d=+(compDiff()||settings.diff);return d>=1&&d<=5?Math.r
 function diffU(f){try{return isMatch()&&!p2on()&&f&&teamOf(f)==='B'?DIFF_U[diffLvl()-1]:0;}catch(e){return 0;}}   // wirkt nur auf das Gegner-Team (B)
 function strK(f,key){return 1+STR_DEF*(strOf(f,key)-.6);}   // v42: Teamstärke auch beim Abfangen/Blocken/Spitzeln (Eclipse +24 %, Vanillas -24 %)
 const STR_SPD=[.84,.32],STR_SD=[1.42,.85],STR_GK=1,STR_DEF=1;   // v42: Teamstärke spürbarer (vorher .88/.24, 1.32/.55, GK .55)
-const spdK=f=>(STR_SPD[0]+STR_SPD[1]*strOf(f,'speed')+(isMatch()&&f&&f.pl&&f.pl.spd||0))*(1+.06*diffU(f))*skSpdK(f),sdK=(f,k='all')=>Math.max(.45,STR_SD[0]-STR_SD[1]*strOf(f,k))*(1-.2*diffU(f))*skSdK(f);   // v42: Sterne - Tempo, Streuung
+const spdK=f=>(STR_SPD[0]+STR_SPD[1]*strOf(f,'speed')+(isMatch()&&f&&f.pl&&f.pl.spd||0))*(1+.02*diffU(f))*skSpdK(f),sdK=(f,k='all')=>Math.max(.45,STR_SD[0]-STR_SD[1]*strOf(f,k))*(1-.2*diffU(f))*skSdK(f);   // v42: Sterne - Tempo, Streuung
 function duelOf(f){try{const t=isMatch()?teamOf(f):null,L=t&&TEAMS[t]&&TEAMS[t].L;return L?(L.str.duel??L.str.all??.6)+choirK(t)+.25*diffU(f):.6;}catch(e){return .6;}}
 function fieldK(o){const u=clamp(o.isDef?(GOAL_X-o.pos.x)/(GOAL_X-FX0):(o.pos.x-FX0)/(GOAL_X-FX0),0,1);return u<.5?lerp(TK_OWN0,TK_OWN1,u*2):lerp(TK_OPP0,TK_OPP1,(u-.5)*2);}
 function koK(){return isMatch()&&(game.ko||game.t-(game.koEnd??-99)<TK_KO_T)?TK_KO:1;}
