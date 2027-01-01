@@ -1,5 +1,5 @@
 {
-  "_info": "Je Ereignis eine Liste von Dateien aus diesem Ordner, sortiert von leise/weich nach laut/hart. Leere Liste = eingebauter Sound. Ereignisse ohne Stärke (pass, throw, catch, save, hoopNet) nehmen zufällig eine Datei. v9: goalNet = weiche Netz-Treffer (< 15 m/s), goalNetHard = harte Schüsse/Würfe; fence = Fußschüsse an den Zaun, fenceThrow = Würfe/Pässe an den Zaun. v36: fansHeim = Jubel der Heimfans bei Toren (laut), fansGast = Jubel der Gästefans (leiser), fansPfiff = Pfiffe bei Zeitspiel des Gastes, crowdLoop = Grundrauschen der Fans als Dauerschleife (eine Datei, wird je nach Druck des Heimteams lauter). Leer = eingebauter Platzhalter.",
+  "_info": "Je Ereignis eine Liste von Dateien aus diesem Ordner, sortiert von leise/weich nach laut/hart. Leere Liste = eingebauter Sound. Ereignisse ohne Stärke (pass, throw, catch, save, hoopNet) nehmen zufällig eine Datei. v9: goalNet = weiche Netz-Treffer (< 15 m/s), goalNetHard = harte Schüsse/Würfe; fence = Fußschüsse an den Zaun, fenceThrow = Würfe/Pässe an den Zaun. v36: fansHeim = Jubel der Heimfans bei Toren (laut), fansGast = Jubel der Gästefans (leiser), fansPfiff = Pfiffe bei Zeitspiel des Gastes, crowdLoop = Grundrauschen der Fans als Dauerschleife (eine Datei, wird je nach Druck des Heimteams lauter). Leer = eingebauter Platzhalter. v51: crowdLoop = Grundgeräusch (nahtlos geschnitten, crowd_normal.ogg), crowdChants = Fangesänge (crowd_chants.ogg, bei engem Spiel oder hoher Führung), crowdDrums = Trommeln obendrauf (nie zwei gleichzeitig), pfiff = Schiri-Pfiff (Aus/Ecke/Einwurf, Zeitspiel abgelaufen), fansHeim/fansHeimKorb/fansSpaet/fansGast = Jubel, crowdRufe = vereinzelte Rufe, fansKurz = kurzes Aufraunen (Parade).",
   "kick": [],
   "pass": [],
   "throw": [],
@@ -41,8 +41,45 @@
   ],
   "save": [],
   "bande": [],
-  "fansHeim": [],
-  "fansGast": [],
+  "fansHeim": [
+    "jubel_heim_tor.mp3",
+    "jubel_heim_tor2.mp3"
+  ],
+  "fansGast": [
+    "jubel_gast_1.mp3",
+    "jubel_gast_2.mp3",
+    "jubel_gast_3.mp3",
+    "jubel_gast_4.mp3"
+  ],
   "fansPfiff": [],
-  "crowdLoop": []
+  "crowdLoop": [
+    "crowd_normal.ogg"
+  ],
+  "crowdChants": [
+    "crowd_chants.ogg"
+  ],
+  "crowdDrums": [
+    "drums_01.mp3",
+    "drums_05.mp3",
+    "drums_08.mp3",
+    "drums_10.mp3"
+  ],
+  "pfiff": [
+    "pfiff.mp3"
+  ],
+  "fansHeimKorb": [
+    "jubel_heim_korb.mp3"
+  ],
+  "fansSpaet": [
+    "jubel_spaet.mp3"
+  ],
+  "crowdRufe": [
+    "rufe_1.mp3",
+    "rufe_2.mp3",
+    "rufe_3.mp3",
+    "rufe_4.mp3"
+  ],
+  "fansKurz": [
+    "jubel_kurz.mp3"
+  ]
 }

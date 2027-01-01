@@ -606,9 +606,7 @@ const SFX={
   skillRdy(){[784,1175].forEach((f,i)=>tone(f,.25,.1,'triangle',null,i*.08));},   // v44: Fähigkeit freigeschaltet
   steal(){tone(660,.08,.16,'triangle',330);tone(990,.1,.1,'triangle',500);noise(.05,.14,'bandpass',1800,1);},   // v14
   swipe(){noise(.12,.07,'bandpass',1400,.9,0,.02);},
-  fansHeim(){noise(3.0,.34,'bandpass',950,.55,0,.35);noise(2.6,.2,'bandpass',1900,.8,.08,.3);noise(3.2,.16,'lowpass',480,.7,0,.45);for(let i=0;i<5;i++){const f=320+Math.random()*260;tone(f,.55+Math.random()*.4,.025,'triangle',f*1.25,.15+Math.random()*.9);}},   // v36: Platzhalter - Jubel der Heimfans (laut)
-  fansGast(){noise(2.2,.1,'bandpass',750,.6,0,.3);noise(2.0,.05,'bandpass',1500,.8,.06,.3);},   // v36: Platzhalter - Jubel der Gästefans (deutlich leiser, gedämpft)
-  fansPfiff(){for(let i=0;i<7;i++){const f=2100+Math.random()*1000;tone(f,.45+Math.random()*.5,.045,'sine',f*(.85+Math.random()*.3),Math.random()*.6);}noise(1.4,.12,'lowpass',320,.7,.05,.25);},   // v36: Platzhalter - Pfiffe/Buhrufe bei Zeitspiel des Gastes
+  fansHeim(){},fansGast(){},fansPfiff(){},fansHeimKorb(){},fansSpaet(){},fansKurz(){},crowdRufe(){},pfiff(){},   // v51: alte eingebaute Fan-Sounds aus - nur noch die Aufnahmen aus sounds/
   zwarn(n=3){const f=n<=1?1180:980,v=n<=1?.42:.34;tone(f,.13,v,'square',null);tone(f*2,.13,v*.35,'sine',null);tone(f,.13,v,'square',null,.17);tone(f*2,.13,v*.35,'sine',null,.17);},   // v34: Zeitspiel-Warnung deutlich lauter (Shot-Clock-Doppelpiep bei 3/2/1 s, der letzte höher)
   tick(n=5){const hi=n<=3;tone(hi?1320:990,.09,hi?.32:.22,'square',null);tone(hi?660:495,.09,.08,'sine');},   // v18: Countdown letzte 10 s (ab 3 höher/lauter)
   horn(){[220,277,330].forEach(f=>tone(f,.9,.16,'sawtooth',f*.98));noise(.9,.05,'lowpass',800,.6);},   // v18: Halbzeit-/Schlusssirene
@@ -1275,7 +1273,8 @@ function sqWrap(root){const w=document.createTreeWalker(root||document.body,Node
 new MutationObserver(ms=>{for(const m of ms){const x=m.type==='characterData'?m.target.parentNode:m.target;if(x&&(x.textContent||'').includes('□')&&!(x.classList&&x.classList.contains('sq')))sqWrap(x);}}).observe(document.body,{childList:true,subtree:true,characterData:true});sqWrap(document.body);
 let curT=null;function curShow(){document.body.classList.remove('nocur');clearTimeout(curT);curT=setTimeout(()=>document.body.classList.add('nocur'),2500);}   // v50: Maus nach 2,5 s ohne Bewegung ausblenden
 addEventListener('mousemove',curShow);addEventListener('mousedown',curShow);addEventListener('wheel',curShow);addEventListener('keydown',()=>document.body.classList.add('nocur'));curT=setTimeout(()=>document.body.classList.add('nocur'),2500);
-function toast(t,c='#fff',dur=1.3){toastEl.textContent=t;toastEl.style.color=c;toastEl.style.opacity=1;toastTimer=dur;}
+function toast(t,c='#fff',dur=1.3){if(p2on())return;   // v51: 2 Spieler - keine Einblendungen/Erklärtexte
+  toastEl.textContent=t;toastEl.style.color=c;toastEl.style.opacity=1;toastTimer=dur;}
 function resetStats(){for(const k in stats){stats[k].v=0;stats[k].t=0;}points=0;attackNo=1;updateStatsHUD();}
 
 // ================= Eingabe =================
@@ -1780,7 +1779,7 @@ function humanUpdate(p,dt,play){
   if(p.pendingThrow)return;
   // □
   if(pressed('square')){
-    if(has&&ball.hold==='hand'&&!ch){if(!game.einwurf&&!game.ko&&!soOn())p.charge={kind:'wurf',t:0,p:0};}   // v22: im Freiwurfschießen nur Korb (Tor ist leer) · v16: beim Einwurf / Anstoß kein Wurf
+    if(has&&ball.hold==='hand'&&!ch){if(!game.einwurf&&!game.ko&&!soOn()&&!fwKorb())p.charge={kind:'wurf',t:0,p:0};}   // v51: Freiwurf nach Zeitspiel - kein Wurf aufs Tor   // v22: im Freiwurfschießen nur Korb (Tor ist leer) · v16: beim Einwurf / Anstoß kein Wurf
     else if(has&&ball.hold==='foot'&&!ch)startPickup(p);
     else if(!has&&ZK()&&defActive()&&ball.owner&&ball.owner.isDef)stealStart(p,ball.owner);   // v14
     else if(!has&&mateReqOK(p))mateReq(p,'shoot');   // v15: □ = Mitspieler soll abschließen
@@ -1974,7 +1973,7 @@ function aiHolder(p,dt,play){
   p.holdT+=dt;const H=other(p);   // v12: Mitspieler (vorher human() - im Spiel sind beide Angreifer KI)
   if(game.freiwurf){   // v12: KI-Freiwurf (Spiel / Freiwurfschießen): stehen bleiben, dann Korb (70 %) oder Wurf
     moveWith(p,new V3(),dt,8);faceTo(p,HOOP.x,HOOP.z,dt);if(!play)return;p.fwT=(p.fwT||0)+dt;
-    if(!p.aiCharge&&p.fwT>1.1&&ball.hold==='hand'){if(soOn()||Math.random()<.85)aiKorbStart(p);else{const kz=kzAI();p.aiCharge={kind:'wurf',t:0,dur:rand(.35,.6),power:rand(.45,.68),aimZ:aiSide(kz)*rand(.55,1)};}}
+    if(!p.aiCharge&&p.fwT>1.1&&ball.hold==='hand'){if(soOn()||fwKorb()||Math.random()<.85)aiKorbStart(p);else{const kz=kzAI();p.aiCharge={kind:'wurf',t:0,dur:rand(.35,.6),power:rand(.45,.68),aimZ:aiSide(kz)*rand(.55,1)};}}
     if(p.aiCharge)aiChargeStep(p,dt);return;}
   if(game.einwurf||game.ko){   // v16: Einwurf / Anstoß nach Treffer: stehen bleiben, dann zum Mitspieler passen
     moveWith(p,new V3(),dt,8);faceTo(p,H.pos.x,H.pos.z,dt,8);if(!play)return;
@@ -2092,7 +2091,7 @@ function aiChargeStep(p,dt){   // v12: Aufladen der KI (Wurf, Korbwurf, Pass) - 
 }
 // v25: Korbwurf nur, wenn die Linie zum Korb durch die Zaunöffnung geht. Knapp daneben kann sich die KI verschätzen (Wahrnehmung ± ~0,15 m).
 function korbFenceMiss(p){const k=(HOOP.x-FENCE_X)/Math.max(.5,HOOP.x-p.pos.x),z=p.pos.z*k;return Math.abs(z)-(FENCE_GAP-BALL_R-.05);}
-function aiKorbOK(p){return soOn()||korbFenceMiss(p)+gauss()*.15<0;}
+function aiKorbOK(p){return soOn()||fwKorb()||korbFenceMiss(p)+gauss()*.15<0;}
 function aiKorbStart(p){
   if(!aiKorbOK(p)){window.__korbZaunNein=(window.__korbZaunNein||0)+1;const kz=kzAI();p.aiCharge={kind:'wurf',t:0,dur:rand(.3,.6),power:rand(.45,.7),aimZ:aiSide(kz)*rand(.45,1)};return;}   // v25: sonst Wurf statt Korbwurf in den Zaun
   window.__korbStart=(window.__korbStart||0)+1;if(korbFenceMiss(p)>0)window.__korbZaunTrotz=(window.__korbZaunTrotz||0)+1;   // v12: KI-Korbwurf - "lässt" bei einem Füllstand um die Mitte des Grünen los (Streuung AI_KORB_SD, weiter weg ungenauer)
@@ -2201,7 +2200,10 @@ function tkMode(){const v=TK_VALS[settings.duel]||TK_VALS.zweikampf;
 const HUM_WIND=.1,STEAL_T=.3,STEAL_WIND=.18,JOCKEY_V=4.3,EW_DIST=3,TIP_TU=1.1,TIP_G0=.72,TIP_G1=.92,TIP_AI_MU=.83,TIP_AI_SD=.07;   // v16: Einwurf-Abstand; Anstoß-Leiste (Dauer bis oben, grüner Bereich, KI-Ziel)   // v16: Defensivlauf-Tempo (normal 5,4)
 // v15: Aggressivität - je länger der Ballführer den Ball in der Hand / am Fuß hat, desto öfter und erfolgreicher luchsen die KI-Verteidiger ab (Pässe/Flanken unberührt)
 const AGG_T0=1,AGG_T1=3,AGG_LO=.8,AGG_HI=1.7;let ownT=0,ownLast=null;
-function ownTick(dt){const o=ball.owner;if(o&&o===ownLast)ownT+=dt;else{ownLast=o;ownT=0;}}
+function ownTick(dt){const o=ball.owner;if(o&&o===ownLast)ownT+=dt;else{ownLast=o;ownT=0;ownStand=0;}
+  if(o){const v=Math.hypot(o.vel.x,o.vel.z);ownStand=v<STAND_V&&game.state==='play'&&!game.freiwurf&&!game.einwurf&&!game.ko?ownStand+dt:Math.max(0,ownStand-dt*3);}}   // v51: wie lange der Ballführer schon (fast) steht
+const STAND_V=1.2,STAND_T=2,STAND_PC=.9,STAND_REACH=.5;let ownStand=0;   // v51: ab 2 s Stehen ist Klauen extrem leicht (Chance mind. 90 %, +0,5 m Reichweite, auch von hinten)
+function standF(o){return o&&ball.owner===o&&ownLast===o?clamp((ownStand-STAND_T+.4)/.4,0,1):0;}
 // v18: dreht sich der Ballführer im Kreis (spinF 0..1), kommt der Verteidiger schneller an den Ball: öfter zugreifen, kürzere Pausen,
 // kein Nachteil "von hinten" (beim Kreisen zeigt er dem Verteidiger zwangsläufig den Rücken) und etwas höhere Chance.
 const SPIN_TAU=1.2,SPIN_LO=.6,SPIN_HI=1.3;
@@ -2267,12 +2269,14 @@ function stealPC(S,o){
   if(humS(S))pc*=1.1;
   else if(S.isDef)pc*=lerp(AGG_LO,AGG_HI,aggr(o));   // v15: am Anfang schwerer, je länger er den Ball hält, desto leichter
   pc*=fieldK(o)*koK()*duelK(S,o)*skStealK(S,o)/(1+TK_SPAM*(S.spam||0));
+  if(p2on()&&humS(S))pc*=1.3;   // v51: 2 Spieler - Mensch gegen Mensch etwas leichter
+  {const sf=humS(S)?standF(o):0;if(sf>0)pc=Math.max(pc,lerp(pc,STAND_PC,sf));}   // v51: Ballführer steht 2+ s - fast sicher weg (nur wenn ein Mensch greift, die KI nutzt das nicht aus)
   return pc;}
 function stealResolve(S){
   const o=S.stealTgt;S.stealRes='miss';
   if(!o||ball.owner!==o||game.state!=='play'){S.stealRes='weg';return;}
   const rx=ball.pos.x-S.pos.x,rz=ball.pos.z-S.pos.z,u=clamp(rx*S.face.x+rz*S.face.z,0,.8),dd=Math.hypot(rx-S.face.x*u,rz-S.face.z*u);   // Abstand Ball - Arm (Körper bis 0,8 m davor)
-  if(dd>.6+.3*(S.isDef?(S.stealLunge||0):0)||ball.pos.y>((o.charge&&o.charge.kind==='korb')?1.8:2.2))return;   // nicht erreicht (Korbwurf über dem Kopf: nur blocken)
+  if(dd>.6+.3*(S.isDef?(S.stealLunge||0):0)+STAND_REACH*(humS(S)?standF(o):0)||ball.pos.y>((o.charge&&o.charge.kind==='korb')?1.8:2.2))return;   // nicht erreicht (Korbwurf über dem Kopf: nur blocken)
   const pc=stealPC(S,o);window.__pcLog&&window.__pcLog.push(pc);
   if(Math.random()>=Math.max(.03,pc)){o.shieldT=.4;return;}   // v25: verfehlt - Ballführer schirmt den Ball sichtbar ab
   S.stealRes='ok';window.__steals=(window.__steals||0)+1;
@@ -2293,7 +2297,7 @@ const vulnM=new THREE.Mesh(new THREE.RingGeometry(.55,.7,40),new THREE.MeshBasic
 vulnM.rotation.x=-Math.PI/2;scene.add(vulnM);let vulnA=0;
 function vulnUpdate(dt){let want=0;const o=ball.owner,X=DEFS[dCtrl()];
   if(ZK()&&game.state==='play'&&!game.freiwurf&&!game.einwurf&&!game.ko&&o&&!o.isDef&&X&&isHumanDef(X)&&distH(X.pos,o.pos)<4.5){
-    const mom=o.charge||o.pendingThrow||ball.hold==='pickup'||o.catchT>0||(ownLast===o&&ownT<.45)||spinF(o)>.3||chaseF(X)>.5;
+    const mom=(isHumanDef(X)&&standF(o)>0)||o.charge||o.pendingThrow||ball.hold==='pickup'||o.catchT>0||(ownLast===o&&ownT<.45)||spinF(o)>.3||chaseF(X)>.5;
     const pc=stealPC(X,o);want=mom?clamp((pc-TK_RING)/.12,0,1):0;window.__vuln=pc;}
   vulnA+=(want-vulnA)*(1-Math.exp(-(want>vulnA?14:6)*dt));
   if(o)vulnM.position.set(o.pos.x,.05,o.pos.z);
@@ -2707,16 +2711,17 @@ function keeperThrow(Y,q){
   ball.fromPass=true;ball.passFrom=K;ball.passTime=game.t;ball.hold='foot';ball.foot=false;
   K.throwAnimT=.35;sfx('throw');
 }
+function fwKorb(){return !!(game.freiwurf&&game.fwKorb);}   // v51: Freiwurf nach Zeitspiel geht immer nur auf den Korb
 function startFreiwurf(why='keeper'){   // v11: Strafe - Torwart hält den Ball länger als 3 s; v12: auch Zeitspiel, Freiwurfschießen, KI als Schütze
   const K=keeper;K.hold=false;K.holdT=0;K.mode='ready';game.saved=false;game.savedT=0;keeper2.hold=false;
   const H=redAtt()?human():P[0],M=other(H);
   H.pos.set(GOAL_X-TORRAUM_R-.3,0,0);H.vel.set(0,0,0);H.face.set(1,0,0);
   M.pos.set(GOAL_X-10,0,6);M.vel.set(0,0,0);
   actDefs().forEach((X,i)=>{X.pos.set(GOAL_X-10-i*2,0,-4-i*2);X.vel.set(0,0,0);Object.assign(X,{stunT:0,downT:0,windT:0,tackleT:0,tkTarget:null});});
-  game.einwurf=false;game.ko=false;take(H,'hand');game.freiwurf=true;game.t=Math.min(game.t,30);game.fwT0=game.t;H.fwT=0;H.aiCharge=null;
+  game.einwurf=false;game.ko=false;take(H,'hand');game.freiwurf=true;game.fwKorb=why==='zeit';game.t=Math.min(game.t,30);game.fwT0=game.t;H.fwT=0;H.aiCharge=null;
   const tn=TEAMS[game.att].name;
   const txt=why==='shootout'?`Freiwurfschießen – ${tn}`:why==='zeit'?(isMatch()?`Zeitspiel – Freiwurf für ${tn}`:'Freiwurf – Zeitspiel des Gegners'):(isMatch()?`Torwart hielt den Ball länger als 3 s – Freiwurf für ${tn}`:'Freiwurf – Torwart hatte den Ball länger als 3 s');
-  if(why!=='shootout')toast(txt+(redAtt()?' · R2 Korb (2 P.) oder □ Tor (1 P.) – ohne Zeitdruck':''),'#FFB347',3);   // v22: im Freiwurfschießen keine Einblendung - nur Treffer werden gemeldet
+  if(why!=='shootout')toast(txt+(redAtt()?(why==='zeit'?' · nur R2 Korb (2 P.)':' · R2 Korb (2 P.) oder □ Tor (1 P.)')+' – ohne Zeitdruck':''),'#FFB347',3);   // v51: nach Zeitspiel nur Korb   // v22: im Freiwurfschießen keine Einblendung - nur Treffer werden gemeldet
 }
 
 // ================= Keeper =================
@@ -2903,7 +2908,7 @@ function keeperSave(nonShot){
     ball.vel.set(-vx*(.04+.1*Math.random())-.3,1+Math.random()*2.6,sg*(3.5+Math.random()*3+hard*2)+gauss()*.6);K.parry='seite';}
   else if(y<.38&&K.mode!=='dive'){ball.vel.set(-vx*.35-1,.8+Math.random()*1.6,sg*Math.random()*2+gauss()*.8);K.parry='vorn';}   // Fuß: prallt nach vorn
   else{ball.vel.set(-vx*(.15+.2*Math.random()+.1*hard),1.2+Math.random()*2.6,sg*(.6+Math.random()*2)*(.5+outer)+gauss()*.7);K.parry='vorn';}   // Hand: nach vorn (abgeklatscht)
-  sfx('save');
+  sfx('save');fansSave();
 }
 function keeperBlocks(){
   const K=keeper;if(K.mode!=='block'||soOn())return false;
@@ -3009,7 +3014,7 @@ function updateBall(dt){
     // Keeper
     if(!game.saved&&!ball.inGoal&&ball.kind==='shot'&&ball.shotType==='korb'&&game.state==='play'&&keeper.saveCD<=0&&keeperBlocks()){
       if(Math.random()<.25)keeperCatch();
-      else{game.lastTouch=defTeam();ball.vel.set(-Math.abs(ball.vel.x)*.3-1.5,.5+Math.random()*1.5,gauss()*2);ball.kind='loose';ball.fromPass=false;keeper.saveCD=.5;keeper.catchT=.2;sfx('save');}
+      else{game.lastTouch=defTeam();ball.vel.set(-Math.abs(ball.vel.x)*.3-1.5,.5+Math.random()*1.5,gauss()*2);ball.kind='loose';ball.fromPass=false;keeper.saveCD=.5;keeper.catchT=.2;sfx('save');fansSave();}
     }
     if(!soOn()&&!game.saved&&!ball.inGoal&&prev.x<keeper.x&&ball.pos.x>=keeper.x&&ball.vel.x>0&&ball.pos.y<2.9&&game.state==='play'&&keeper.saveCD<=0){
       const nonShot=ball.kind!=='shot'&&Math.abs(ball.pos.z-keeper.pos.z)<1.3&&ball.pos.y<2.3&&settings.keeper>.05;
@@ -3122,8 +3127,12 @@ function syncPickBall(a){a.g.updateMatrixWorld(true);a.handR.getWorldPosition(tP
   ballInBande();}
 // ================= Punkte & Ablauf =================
 const who=p=>blueAtt()?'':settings.ctrl==='ai'?'':(p?` (${p.pname||'Nr. '+p.num})`:'');   // v19: kein „(Mitspieler)“ mehr   // v16: Gegner haben keinen „Mitspieler“ - beide gleichwertig, kein Zusatz
-function endAttack(t,s,c,dur=2,subtle=false){if(game.state!=='play')return;if(isMatch()&&game.phase==='play')game.next=defTeam();game.state='over';game.overT=dur;if(t)showMsg(t,s,c,subtle);else{msgEl.querySelector('.t').textContent='';msgEl.querySelector('.s').textContent='';}P.forEach(p=>{p.charge=null;p.armed=null;p.aiCharge=null;p.dpass=null;});updateStatsHUD();}
-function celebrate(p){if(p&&p.pl&&p.pl.star&&teamOf(p)===eclT())p.svCel=true;if(p){p.celebT=p.fwHold>0?0:1.8;other(p).celebT=1.5;}game.cheerT=CROWD_CHEER_T;game.cheerTeam=p?teamOf(p):game.att;sfx(game.cheerTeam===homeTeam()?'fansHeim':'fansGast');}   // v20: Publikum jubelt · v21: länger, Team merken (seine Fans jubeln am stärksten)
+function endAttack(t,s,c,dur=2,subtle=false){if(p2on())s='';   // v51: 2 Spieler - nur die Überschrift (z. B. „Zeitspiel“), keine Erklärzeile
+  if(game.state!=='play')return;if(isMatch()&&game.phase==='play')game.next=defTeam();game.state='over';game.overT=dur;if(t)showMsg(t,s,c,subtle);else{msgEl.querySelector('.t').textContent='';msgEl.querySelector('.s').textContent='';}P.forEach(p=>{p.charge=null;p.armed=null;p.aiCharge=null;p.dpass=null;});updateStatsHUD();}
+function fansSave(){if(isMatch()&&defTeam()===homeTeam()&&Math.random()<.7)sfx('fansKurz');}   // v51: Heimfans raunen bei einer Parade ihres Torwarts
+function fansCheer(home){if(!home){sfx('fansGast');return;}const d=Math.abs(game.score.R-game.score.B);   // v51: Heimjubel - spät im engen Spiel / Freiwurfschießen besonders, Korb eigener Jubel
+  if(isMatch()&&(game.phase==='shootout'||game.half===2&&game.clock<60&&d<=3))sfx('fansSpaet');else if(ball.inHoop)sfx('fansHeimKorb');else sfx('fansHeim');}
+function celebrate(p){if(p&&p.pl&&p.pl.star&&teamOf(p)===eclT())p.svCel=true;if(p){p.celebT=p.fwHold>0?0:1.8;other(p).celebT=1.5;}game.cheerT=CROWD_CHEER_T;game.cheerTeam=p?teamOf(p):game.att;fansCheer(game.cheerTeam===homeTeam());}   // v20: Publikum jubelt · v21: länger, Team merken (seine Fans jubeln am stärksten)
 function addPts(n){if(isMatch()){game.score[game.att]+=n;if(game.phase==='play')game.koNext=true;}else points+=n;}   // v16: nach einem Treffer: Anstoß in der eigenen Hälfte   // v12: im Spiel bekommt das angreifende Team die Punkte
 const blueAtt=()=>isMatch()&&game.att==='B';
 function soHit(){   // v12: Treffer im Freiwurfschießen
@@ -3146,6 +3155,7 @@ function scoreGoal(){
   if(!type){endAttack('Kein Tor','','#cccccc',1.6,true);return;}
   const pre=blueAtt()?TEAMS.B.short+': ':'',col=blueAtt()?tcol('B'):'#7CFFB2';
   let pts=1,label='TOR – Wurf';
+  if(fwKorb()){endAttack('Freiwurf vorbei','','#cccccc',1.6,true);return;}   // v51: Freiwurf nach Zeitspiel zählt nur im Korb
   if(game.freiwurf){if(soHit())return;tvShow(game.att,FW_PTS_TOR,'Freiwurf · Tor',ball.shooter);addPts(FW_PTS_TOR);celebrate(ball.shooter);endAttack(null,'','',2.4);return;}   // v16: Freiwurf ins Tor = 1 Punkt, in den Korb = 2
   if(type==='direkt'){pts=ball.inWZ?1:2;label=(ball.wasVolley?'Volley-Tor':'Direktschuss-Tor')+(ball.inWZ?' · Halbkreis':'');}   // v10: im ersten Halbkreis zählt der Schuss mit dem Fuß nur 1 Punkt
   else if(type==='korb')label='Tor · verunglückter Korbwurf';
@@ -3187,7 +3197,7 @@ function checkEnd(dt){
     if(game.savedT>.8)endAttack(null,'','',1.3);return;}
   // v12: Zeitspiel - Angreifer länger als 6 s am Stück in der eigenen Hälfte am Ball (Pässe untereinander zählen mit)
   if(!game.freiwurf&&!keeper2.hold&&!game.einwurf&&!game.ko){const o=ball.owner,poss=(o&&!o.isDef)||(!o&&ball.fromPass&&ball.passFrom&&ball.passFrom.idx!==undefined&&ball.passFrom.idx<2&&ball.kind!=='shot');
-    if(poss){if(ball.pos.x<0){const z0=game.zeitA;game.zeitA+=dt;for(const n of [3,2,1])if(z0<ZEIT_MAX-n&&game.zeitA>=ZEIT_MAX-n){sfx('zwarn',n);if(n===1)game.zeitTight=true;if(n===3&&isMatch()&&game.att!==homeTeam())sfx('fansPfiff');}   // v34: Warnpiep bei 3, 2 und 1 s Rest - in allen Modi
+    if(poss){if(ball.pos.x<0){const z0=game.zeitA;game.zeitA+=dt;for(const n of [3,2,1])if(z0<ZEIT_MAX-n&&game.zeitA>=ZEIT_MAX-n){sfx('zwarn',n);if(n===1)game.zeitTight=true;}   // v34: Warnpiep bei 3, 2 und 1 s Rest - in allen Modi
       if(game.zeitA>ZEIT_MAX){game.zeitA=0;zeitspielAtt();return;}}else if(game.zeitTight){game.zeitTight=false;skEvT(game.att,'zeit');}}}   // v17: Stand bleibt, auch wenn man kurz über die Mittellinie geht - zurückgesetzt wird erst beim Ballverlust (swapTeams/newAttack)
   const turn=t=>{if(isMatch()&&!game.freiwurf){keeperTurnover(t);return true;}return false;};
   const out=(t,kind)=>{if(!(isMatch()&&!game.freiwurf))return false;startStop(kind,t);return true;};   // v16: Aus = sichtbare Unterbrechung   // v12: im Spiel: Aus usw. = Ball für den Torwart der Verteidiger
@@ -3214,7 +3224,7 @@ function newAttack(){
   attackNo++;RPCUT++;   // v49: Schnitt für die Wiederholung
   if(isMatch()){if(game.phase==='play'&&game.next){game.att=game.next;game.next=null;}}else game.att='R';   // v12: im Spiel: wer ist dran
   applyLooks();
-  Object.assign(game,{state:'play',t:0,saved:false,savedT:0,passes:0,freiwurf:false,defPossT:0,zeitA:0,zeitTight:false,zeitD:0,kick:false,oppFreiwurf:false});
+  Object.assign(game,{state:'play',t:0,saved:false,savedT:0,passes:0,freiwurf:false,fwKorb:false,defPossT:0,zeitA:0,zeitTight:false,zeitD:0,kick:false,oppFreiwurf:false});
   ctrl=0;ctrlD=0;mateRequest=null;mreqKind=null;
   P[0].pos.set(-3,0,-2);P[1].pos.set(1.5,0,4.5);
   {const ko=isMatch()&&game.phase==='play'&&!!game.koNext;game.koNext=false;Object.assign(game,{ko,koEnd:-99,einwurf:false,corner:false,ewP:null,stop:null,tip:null,abst:false});$('tip').style.display='none';
@@ -3348,7 +3358,7 @@ function startStop(kind,msg){   // v16/v17: Aus - kurze Unterbrechung. ein: Seit
   if(kind==='ein')S.team=lt==='R'?'B':'R';
   else{S.kind='goal';S.sgn=ball.pos.x>=0?1:-1;const gT=S.sgn>0?defTeam():game.att;   // Team, dessen Tor an dieser Linie steht
     if(lt===gT){S.res='corner';S.team=gT==='R'?'B':'R';}else{S.res='abst';S.team=gT;}}
-  game.state='stop';game.stop=S;
+  game.state='stop';game.stop=S;if(S.kind==='ein'||S.res==='corner')sfx('pfiff');   // v51: Schiri pfeift bei Einwurf und Ecke
   if(ball.owner){const o=ball.owner;ball.owner=null;ball.kind='loose';ball.vel.copy(o.vel);}
   for(const f of [...P,...DEFS]){f.charge=null;f.armed=null;f.aiCharge=null;f.dpass=null;f.pendingThrow=null;}korbFill=0;
   // v45: Einwurf ohne Einblendung   // v28: bei Ecke und Abstoß keine Einblendung mehr
@@ -3450,9 +3460,9 @@ function tipDraw(){const T=game.tip,el=$('tip');if(!T)return;const coin=el.query
     coin.style.background=`radial-gradient(circle at 35% 30%,${hex(shade(L.c,1.35))},${hex(L.c)} 60%,${hex(shade(L.c,.6))})`;coin.style.color=lum(L.c)>.6?'#15171c':'#fff';};
   if(T.stage==='flip'){const u=T.t/COIN_T,sp=Math.cos(u*u*Math.PI*9);face(sp>=0?'R':'B');coin.style.transform=`scaleX(${Math.max(.06,Math.abs(sp)).toFixed(3)}) translateY(${(-40*Math.sin(Math.PI*Math.min(1,u))).toFixed(1)}px)`;ts.textContent='';ch.innerHTML='';return;}
   face(T.res);coin.style.transform='none';const W=TEAMS[T.res].name;
-  if(T.stage==='choose'){ts.textContent=`${W} gewinnt den Münzwurf – wähle (◀ ▶, X)`;ch.innerHTML=`<div class="${T.sel===0?'on':''}">Ball</div><div class="${T.sel===1?'on':''}">Seite</div>`;}
-  else if(T.stage==='side'){ts.textContent='In welche Richtung spielst du in der 1. Halbzeit? (◀ ▶, X)';ch.innerHTML=`<div class="${T.side===0?'on':''}">▲ nach oben</div><div class="${T.side===1?'on':''}">▼ nach unten</div>`;}
-  else{const lose=T.res==='R'?'B':'R';ts.textContent=T.aiPick==='ball'?`${W} gewinnt den Münzwurf und wählt den Ball`:`${W} gewinnt den Münzwurf und wählt die Seite – ${TEAMS[lose].name} hat Anstoß`;ch.innerHTML='';}}
+  if(T.stage==='choose'){ts.textContent=p2on()?W:`${W} gewinnt den Münzwurf – wähle (◀ ▶, X)`;ch.innerHTML=`<div class="${T.sel===0?'on':''}">Ball</div><div class="${T.sel===1?'on':''}">Seite</div>`;}
+  else if(T.stage==='side'){ts.textContent=p2on()?'':'In welche Richtung spielst du in der 1. Halbzeit? (◀ ▶, X)';ch.innerHTML=`<div class="${T.side===0?'on':''}">▲ nach oben</div><div class="${T.side===1?'on':''}">▼ nach unten</div>`;}
+  else{const lose=T.res==='R'?'B':'R';ts.textContent=p2on()?'':T.aiPick==='ball'?`${W} gewinnt den Münzwurf und wählt den Ball`:`${W} gewinnt den Münzwurf und wählt die Seite – ${TEAMS[lose].name} hat Anstoß`;ch.innerHTML='';}}
 function tipFinish(T){const w=T.aiPick==='ball'?T.res:(T.res==='R'?'B':'R'),c0=ctrl;game.next=w;game.tipWin=w;game.koNext=true;newAttack();ctrl=c0;toast(`Anstoß ${TEAMS[w].name}`,tcol(w),1.4);}
 function tipUpdate(dt){
   const T=game.tip;if(!T){game.state='play';return;}T.t+=dt;tipPlace();ball.owner=null;ball.vel.set(0,0,0);ball.pos.set(0,BALL_R,0);
@@ -3466,6 +3476,7 @@ function tipUpdate(dt){
   tipDraw();
 }
 function zeitspielAtt(){
+  sfx('pfiff');   // v51: Zeitspiel abgelaufen
   if(!isMatch()){endAttack('Zeitspiel','Länger als 8 s in der eigenen Hälfte – Ballverlust','#ff9b9b',1.8);return;}
   swapTeams();game.oppFreiwurf=true;startFreiwurf('zeit');   // v15: wieder Freiwurf für den Gegner (2 Punkte) - die Restzeit ist jetzt auf der Bande sichtbar
 }
@@ -3579,7 +3590,7 @@ function htDraw(u,cv0,G0){const cv=cv0||$('htCv'),x=cv.getContext('2d'),W=cv.wid
 function htDismiss(){if(!htOn())return;const end=htOpen.end,w=htOpen.w;htClose();sfx('catch');   // v29: X / Klick schließt
   if(end&&game.tour){game.tour=false;settings.neutral=false;openMenu();tourOpen();return;}
   if(end&&game.season){game.season=false;openMenu();seasonOpen();return;}   // v44: zurück zur Tabelle
-  if(end){const S=game.so;showMsg(p2on()?`${TEAMS[w].name} gewinnt!`:w==='R'?'SIEG!':'NIEDERLAGE',scoreTxt()+(S?` · Freiwürfe ${S.R}:${S.B}`:'')+' · Create: neues Spiel',w==='R'?'#7CFFB2':'#ff9b9b');}
+  if(end){const S=game.so;showMsg(p2on()?`${TEAMS[w].name} gewinnt!`:w==='R'?'SIEG!':'NIEDERLAGE',scoreTxt()+(S?` · Freiwürfe ${S.R}:${S.B}`:'')+(p2on()?'':' · Create: neues Spiel'),w==='R'?'#7CFFB2':'#ff9b9b');}
   else afterOver();}
 const htSeg=u=>{const q=Math.max(0,u-HT_INTRO);return {k:Math.floor(q/HT_SEG)%2,v:(q%HT_SEG)/HT_SEG};};   // v29: Heim/Gast wechseln sich ab, solange die Anzeige offen ist
 function htPlace(){if(!htOn()){if($('ht').style.display!=='none')htClose();return;}const u=htOpen.t||0,h=homeTeam(),figs=t=>t===game.att?P:DEFS;hideMsg();htDraw(u);
@@ -3909,7 +3920,7 @@ function updateOverlay(dt){
     powerwrap.classList.toggle('vol',vol);pRed1.style.display=pGreen.style.display=pLine.style.display=vol?'block':'none';
     if(vol){pRed1.style.left=(VOL_W*100)+'%';pRed1.style.width=((VOL_R1-VOL_W)*100)+'%';pGreen.style.left=(VOL_R1*100)+'%';pGreen.style.width=((VOL_G-VOL_R1)*100)+'%';pLine.style.left=(showPow.p*100)+'%';}
     pRisk.style.display=shot?'block':'none';pRisk.style.left=heb?'45%':vol?(VOL_G*100)+'%':(RED_FROM*100)+'%';pRisk.style.right=heb?'25%':'0';pRisk.style.background=heb?'rgba(80,220,120,.6)':'rgba(255,80,80,.6)';
-    pLabel.textContent=(showPow.kind==='direkt'&&footBanned(H))?'Wurfzone: fangen':(inp.l2&&(showPow.kind==='wurf'||showPow.kind==='direkt'))?'Heber':{wurf:'Wurf',direkt:'Direktschuss',pass:ball.hold==='hand'&&ball.owner===H?'Wurfpass':'Pass',run:'Pass in den Lauf',lob:'Hoher Ball',dpass:{man:'Direktpass',run:'Direkt in den Lauf',lob:'Direkt hoch'}[showPow.mode]+(H.dpass?' ✓':'')}[showPow.kind];
+    pLabel.textContent=p2on()?'':(showPow.kind==='direkt'&&footBanned(H))?'Wurfzone: fangen':(inp.l2&&(showPow.kind==='wurf'||showPow.kind==='direkt'))?'Heber':{wurf:'Wurf',direkt:'Direktschuss',pass:ball.hold==='hand'&&ball.owner===H?'Wurfpass':'Pass',run:'Pass in den Lauf',lob:'Hoher Ball',dpass:{man:'Direktpass',run:'Direkt in den Lauf',lob:'Direkt hoch'}[showPow.mode]+(H.dpass?' ✓':'')}[showPow.kind];
     pFill.style.background=heb?'#9fe8ff':shot&&showPow.p>RED_FROM?'#ff5a5a':'#ffd24a';
     if(shot){const aimZ=H.armed?H.armed.aimZ:inp.mz;aimMark.visible=true;const vz=vol?volleyZone(showPow.p):null;
       aimMark.position.set(GOAL_X-.05,vol?(vz.startsWith('red')?2.35:volleyHeight(showPow.p)):Math.min(shotHeight(showPow.kind,showPow.p),2.6),aimToZ(aimZ));
@@ -4242,10 +4253,10 @@ function nbHud(){   // v45: Spielernamen wie bei PES 6 - unten links Heim, unten
       const sk=r.querySelector('.sk');if(!sk||!D)return;const S=skS(t);let w,c='';
       if(S.act>0){w=S.act/D.T;c='act';}else if(S.arm){w=1;c='arm';}else if(S.used){w=0;c='used';}else{w=S.fill;if(w>=1)c='full';}
       const ws=(w*100).toFixed(0)+'%',ii=sk.querySelector('i');if(ii.style.width!==ws)ii.style.width=ws;const scl='sk'+(c?' '+c:'');if(sk.className!==scl)sk.className=scl;
-      const kt=(isMatch()?humT(t):t==='R'&&!autoRed)?(S.arm?'BEREIT':'L3 + R3'):(S.arm?'BEREIT':'');const ke=sk.lastChild;if(ke.textContent!==kt)ke.textContent=kt;});});
+      const kt=(isMatch()?humT(t):t==='R'&&!autoRed)?(S.arm?'BEREIT':p2on()?'':'L3 + R3'):(S.arm?'BEREIT':'');const ke=sk.lastChild;if(ke.textContent!==kt)ke.textContent=kt;});});
   document.body.classList.toggle('nbL',lOn);
 }
-function svHud(){nbHud();}   // v50mk
+function svHud(){nbHud();}   // v51mk
 // ----- Tor-Einblendung erst nach kurzer Verzögerung (nach Latte/Pfosten länger)
 let goalQ=[];
 function goalLater(d,fn){goalQ.push({t:d,fn});}
@@ -4835,19 +4846,34 @@ function showUpdate(dt){const t=showTeam();const want=t?1:0;if(t)SHOW.team=t;
   if(!k){SHOW.g.visible=false;for(const L of SHOW.spots)L.intensity=0;SHOW.flash.style.opacity=0;GFX.on=null;gfxApply();for(const m of AD_MESH)m.material.color.setRGB(1,1,1);scene.background.setHex(0x0d1b2a);scene.fog.color.setHex(0x0d1b2a);}else SHOW.g.visible=true;}
 // v36: Stimmung - leises Grundrauschen der Fans (Dauerschleife), schwillt an, wenn das Heimteam Richtung Tor drückt; der Gast bekommt nur ein dünnes
 //  Anschwellen. Später durch echte Aufnahmen ersetzbar (sounds.json: "crowdLoop"). Lautstärke folgt sanft (ca. 1 s).
-const AMB={src:null,g:null,f:null,lvl:0,file:false,dbg:0};
+const AMB={lvl:0,dbg:0,L:null,C:null,chK:0,drumT:14,drum:null,rufT:9,dn:0};   // v51: echte Fan-Aufnahmen statt Platzhalter (alte Rausch-Stimmung ist aus)
+const AMB_G=.42,AMB_CH=.36,AMB_DR=.3,AMB_RUF=.55;window.__amb=AMB;window.__stealPC=(a,b)=>stealPC(a,b);window.__zsp=()=>zeitspielAtt();window.__toast=t=>toast(t);   // v51: Pegel Grundgeräusch / Gesänge / Trommeln (nie volle Lautstärke) / Rufe
 function ambTarget(){if(menuOpen||!isMatch()||!game.matchOn&&!location.search.includes('test'))return 0;
-  if(game.state!=='play'&&!(game.cheerT>0))return .25;
+  if(game.state!=='play'&&!(game.cheerT>0))return .6;
   const home=game.att===homeTeam(),x=clamp((ball.pos.x+2)/(GOAL_X-2),0,1);   // 0 = Mittellinie, 1 = am Tor (Angriff immer Richtung +x)
-  let v=.25+(home?.75:.18)*x*x;if(game.choirLock&&game.choirLock===homeTeam())v=Math.max(v,.7);return Math.min(1,v);}
+  let v=.6+(home?.4:.12)*x*x;if(game.choirLock&&game.choirLock===homeTeam())v=Math.max(v,.85);return Math.min(1,v);}
+function ambHot(){if(!isMatch()||game.phase==='shootout')return game.phase==='shootout';const d=Math.abs(game.score.R-game.score.B),late=game.half===2&&game.clock<150;   // v51: Gesänge bei engem Spiel (spät, höchstens 2 Punkte) oder hoher Führung (ab 6)
+  return d>=6||late&&d<=2||game.half===2&&game.clock<60;}
+function ambLoop(buf,vol){const s=actx.createBufferSource();s.buffer=buf;s.loop=true;const g=actx.createGain();g.gain.value=0;s.connect(g);g.connect(master);s.start(0,Math.random()*buf.duration*.9);return {s,g,vol};}
 function ambUpdate(dt){const tg=ambTarget();AMB.lvl+=(tg-AMB.lvl)*Math.min(1,dt*1.1);AMB.dbg=tg;
-  if(!actx||!audioOK()){return;}
-  if(!AMB.src){const bufs=sndBuf.crowdLoop&&sndBuf.crowdLoop.filter(Boolean);
-    const s=actx.createBufferSource();s.buffer=bufs&&bufs.length?bufs[0]:noiseBuf;s.loop=true;AMB.file=!!(bufs&&bufs.length);
-    const f=actx.createBiquadFilter();f.type=AMB.file?'allpass':'bandpass';f.frequency.value=700;f.Q.value=.45;
-    const g=actx.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(master);s.start();Object.assign(AMB,{src:s,g,f});}
-  const L=AMB.lvl,gain=AMB.file?.55*L:.012+.075*L*L;AMB.g.gain.setTargetAtTime(gain,actx.currentTime,.25);
-  if(!AMB.file)AMB.f.frequency.setTargetAtTime(520+700*L,actx.currentTime,.3);}
+  const on=tg>0&&!(typeof settingsOpen!=='undefined'&&settingsOpen);   // v51: im Pausemenü still
+  if(on&&(AMB.chK-=dt)<=0){AMB.chK=2;AMB.hot=ambHot();}
+  AMB.chW=clamp((AMB.chW||0)+(AMB.hot&&on?dt/6:-dt/6),0,1);   // v51: Gesänge langsam ein- und ausblenden (6 s)
+  if(!actx||!audioOK())return;const t=actx.currentTime;
+  const b0=sndBuf.crowdLoop&&sndBuf.crowdLoop[0],b1=sndBuf.crowdChants&&sndBuf.crowdChants[0];
+  if(!AMB.L&&b0)AMB.L=ambLoop(b0,AMB_G);if(!AMB.C&&b1)AMB.C=ambLoop(b1,AMB_CH);
+  const L=AMB.lvl,k=on?1:0;
+  if(AMB.L)AMB.L.g.gain.setTargetAtTime(k*AMB_G*(.55+.45*L)*(1-.5*AMB.chW),t,.35);
+  if(AMB.C)AMB.C.g.gain.setTargetAtTime(k*AMB_CH*(.6+.4*L)*AMB.chW,t,.35);
+  if(!on||game.state==='over')return;
+  if((AMB.drumT-=dt)<=0&&!AMB.drum){AMB.drumT=rand(25,55);const B=(sndBuf.crowdDrums||[]).filter(Boolean);if(B.length){   // v51: Trommeln ab und zu obendrauf - immer nur eine, nie zwei gleichzeitig
+      let i=Math.floor(Math.random()*B.length);if(B.length>1&&i===AMB.dLast)i=(i+1)%B.length;AMB.dLast=i;AMB.dn++;
+      const s=actx.createBufferSource();s.buffer=B[i];const g=actx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(AMB_DR*(.7+.3*L),t+1.2);
+      g.gain.setValueAtTime(AMB_DR*(.7+.3*L),t+Math.max(1.3,B[i].duration-2));g.gain.linearRampToValueAtTime(0,t+B[i].duration);s.connect(g);g.connect(master);s.start();
+      AMB.drum={s,g};s.onended=()=>{AMB.drum=null;};}}
+  if((AMB.rufT-=dt)<=0){AMB.rufT=rand(10,22);if(!(game.cheerT>0))sfxVol('crowdRufe',AMB_RUF);}}   // v51: vereinzelte Rufe aus dem Publikum
+function sfxVol(name,v){const bufs=(sndBuf[name]||[]).filter(Boolean);if(!bufs.length||!audioOK())return false;const s=actx.createBufferSource();s.buffer=bufs[Math.floor(Math.random()*bufs.length)];
+  const g=actx.createGain();g.gain.value=v;s.connect(g);g.connect(master);s.start();if(window.__sfxLog)window.__sfxLog.push([name,v]);return true;}
 let choirChk=0;
 function fxUpdate(dt){ledT+=dt;skAura(dt);mateArrow();showUpdate(dt);ambUpdate(dt);if((choirChk+=dt)>.5){choirChk=0;musicSwitch();}   // v25: Wechsel in die Chor-Phase (und zurück) automatisch
   if(ledOn)LED_U.uLedT.value=ledT;   // v28: nur noch eine Zahl an den Shader
